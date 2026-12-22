@@ -226,15 +226,42 @@ class Cluster:
         self.strength = r.wins if r.domestic else None  # best domestic run, None for national-team records only
 
 
+# Weight change between events, measured on boxers known by full name and team (3,300 adult, 820 youth, 690 junior pairs).
+# Kilos up at once, kilos up per year, usual growth per year. About 99 in 100 real boxers stay inside.
+GROWTH = {"adult": (5.5, 2.0, 0.5), "youth": (5.5, 3.5, 1.0), "junior": (6.0, 4.5, 2.5)}
+STAGE = {"Youth U19": "youth", "Junior U17": "junior", "Sub-junior U15": "junior"}
+
+
+def weight_strain(earlier, later):
+    """How unusual the move between two weight classes is: 0 = as expected, 1 = at the limit, above 1 = outside it."""
+    (d1, w1, age, plus1), (d2, w2, _, plus2) = earlier, later
+    if w1 is None or w2 is None:
+        return 0.0
+    years = abs((d2 - d1).days) / 365.25
+    start, per_year, usual = GROWTH[STAGE.get(age, "adult")]
+    size = max(1.0, w1 / 65)  # classes are further apart for heavier boxers
+    move = w2 - w1 - min(usual * years, max(w2 - w1, 0))
+    limit = (start + (per_year - usual) * years) * size + (8 if plus2 else 0) if move > 0 else (5.5 + years) * size + (8 if plus1 else 0)
+    return abs(move) / limit
+
+
 def _weight_ok(earlier, later):
+    """The outer limit, for boxers whose full name and team agree."""
     (d1, w1, age, plus1), (d2, w2, _, plus2) = earlier, later
     if w1 is None or w2 is None:
         return True
     years = (d2 - d1).days / 365.25
-    growing = age in ("Sub-junior U15", "Junior U17", "Youth U19")
-    up = 8 + (8 if growing else 3) * years + (8 if plus2 else 0)
+    up = 8 + (8 if age in STAGE else 3) * years + (8 if plus2 else 0)
     down = 7 + 2 * years + (8 if plus1 else 0)
     return -down <= w2 - w1 <= up
+
+
+def well_named(a, b) -> bool:
+    """Same full name and same team, or the same date of birth: weight then only rules out the impossible."""
+    if a.dob and a.dob == b.dob:
+        return True
+    words = min(len([t for t in k.split() if t not in GENERIC and len(t) > 1]) for k in a.keys | b.keys)
+    return words > 1 and bool(a.teams & b.teams) and cluster_confidence(a, b) >= 0.9
 
 
 def contradiction(a: Cluster, b: Cluster) -> str:
@@ -249,7 +276,8 @@ def contradiction(a: Cluster, b: Cluster) -> str:
     if any(s1 <= e2 and s2 <= e1 for s1, e1 in a.spans for s2, e2 in b.spans):
         return "boxing at two events on the same days"
     line = sorted(a.timeline + b.timeline, key=lambda t: t[0])
-    if not all(_weight_ok(x, y) for x, y in zip(line, line[1:])):
+    steps = [(x, y) for x, y in zip(line, line[1:])]
+    if not all(_weight_ok(x, y) for x, y in steps) or (any(weight_strain(x, y) > 1 for x, y in steps) and not well_named(a, b)):
         return "weight classes too far apart"
     return ""
 
@@ -272,11 +300,16 @@ def context(a: Cluster, b: Cluster) -> float:
         score -= 1.0
     if (a.strength is None) != (b.strength is None):  # India selects boxers who win at the nationals
         score += min(b.strength if a.strength is None else a.strength, 4) * 0.5 - 0.5
-    gap = min((abs((x[0] - y[0]).days), abs((x[1] or 0) - (y[1] or 0))) for x in a.timeline for y in b.timeline)
-    score += 1.5 if gap[1] <= 3 else 0.5 if gap[1] <= 6 else -0.5 if gap[1] <= 10 else -1.5
+    days, x, y = min(((abs((x[0] - y[0]).days), x, y) for x in a.timeline for y in b.timeline), key=lambda g: g[0])
+    gap = days, abs((x[1] or 0) - (y[1] or 0))
+    score += 1.5 - 3 * min(weight_strain(*sorted((x, y), key=lambda t: t[0])), 1.0)
     if a.national and b.national and gap[1] <= 5 and gap[0] <= 550:
         score += 2.5  # India rarely sends two namesakes to the same class within a year and a half
     return score + (0.5 if gap[0] <= 400 else 0) + 4 * cluster_confidence(a, b)
+
+
+AMBIGUOUS = "several different boxers fit this name equally well"
+TEAM_MARGIN = 0.5  # how much better than a team-mate a match must be
 
 
 def link(records):
@@ -306,6 +339,30 @@ def link(records):
             return
         heapq.heappush(heap, (-(2 * conf + context(a, b)), min(x, y), max(x, y), a.version + b.version))
 
+    def join(x, y, conf, share, support, note=""):
+        a, b = clusters[x], clusters[y]
+        blocked.pop((x, y), None)
+        merges.append(dict(kept=x, merged=y, name_confidence=round(conf, 2), share_against_rivals=round(share, 2), support=round(support, 1),
+                           evidence=evidence(a, b) + note, records=[r.rid for r in b.records], into=[r.rid for r in a.records]))
+        a.records += b.records
+        a.events |= b.events
+        a.spans += b.spans
+        a.keys |= b.keys
+        born = max(a.born[0], b.born[0]), min(a.born[1], b.born[1])
+        a.born = born if born[0] <= born[1] else a.born
+        a.dob, a.teams = a.dob or b.dob, a.teams | b.teams
+        a.timeline += b.timeline
+        a.national = a.national or b.national
+        a.strength = max((x for x in (a.strength, b.strength) if x is not None), default=None)
+        a.version += b.version + 1
+        del clusters[y]
+        near[x] |= near.pop(y, set())
+        near[x] = {z for z in near[x] if z in clusters and z != x}
+        for z in near[x]:
+            near[z].discard(y)
+            near[z].add(x)
+            push(x, z)
+
     for x in near:
         for y in near[x]:
             if x < y:
@@ -333,29 +390,33 @@ def link(records):
                     rivals += math.exp(context(one, c) - support)
             share = min(share, 1 / (1 + rivals))
         if share <= THRESHOLD:
-            blocked[x, y] = "several different boxers fit this name equally well"
+            blocked[x, y] = AMBIGUOUS
             continue
-        blocked.pop((x, y), None)
-        merges.append(dict(kept=x, merged=y, name_confidence=round(conf, 2), share_against_rivals=round(share, 2), support=round(support, 1),
-                           evidence=evidence(a, b), records=[r.rid for r in b.records], into=[r.rid for r in a.records]))
-        a.records += b.records
-        a.events |= b.events
-        a.spans += b.spans
-        a.keys |= b.keys
-        born = max(a.born[0], b.born[0]), min(a.born[1], b.born[1])
-        a.born = born if born[0] <= born[1] else a.born
-        a.dob, a.teams = a.dob or b.dob, a.teams | b.teams
-        a.timeline += b.timeline
-        a.national = a.national or b.national
-        a.strength = max((x for x in (a.strength, b.strength) if x is not None), default=None)
-        a.version += b.version + 1
-        del clusters[y]
-        near[x] |= near.pop(y, set())
-        near[x] = {z for z in near[x] if z in clusters and z != x}
-        for z in near[x]:
-            near[z].discard(y)
-            near[z].add(x)
-            push(x, z)
+        join(x, y, conf, share, support)
+
+    # Second look at boxers left alone between several candidates: one who shows up again for the same state or employer is
+    # taken to be that team's boxer, unless a team-mate fits about as well.
+    while True:
+        best = None
+        for (x, y), why in blocked.items():
+            if why != AMBIGUOUS or x not in clusters or y not in clusters:
+                continue
+            a, b = clusters[x], clusters[y]
+            shared = (a.teams & b.teams) - {"IND"}
+            conf = cluster_confidence(a, b)
+            if not shared or conf <= THRESHOLD or contradiction(a, b):
+                continue
+            support = context(a, b)
+            rivals = [context(one, c) for one, me, other in ((a, x, b), (b, y, a)) for z in near[me] if (c := clusters.get(z)) and c is not other
+                      and c.teams & one.teams - {"IND"} and cluster_confidence(one, c) > THRESHOLD and not contradiction(one, c)
+                      and (cluster_confidence(other, c) <= THRESHOLD or contradiction(other, c))]
+            if all(support - r >= TEAM_MARGIN for r in rivals) and (best is None or support > best[0]):
+                share = 1 / (1 + sum(math.exp(r - support) for r in rivals))
+                best = support, x, y, conf, share
+        if not best:
+            break
+        support, x, y, conf, share = best
+        join(x, y, conf, share, support, "; settled by the shared team")
     return clusters, merges, {k: v for k, v in blocked.items() if k[0] in clusters and k[1] in clusters}
 
 

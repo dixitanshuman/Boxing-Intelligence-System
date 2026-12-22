@@ -6,7 +6,7 @@ import pytest
 from cleaning import placings, sheets
 from cleaning.bouts import bout_number, category, clean_name, event_date, explain_judges
 from cleaning.common import name_key
-from cleaning.identity import birth_years, dob_conflict
+from cleaning.identity import birth_years, dob_conflict, weight_strain
 from cleaning.names import name_confidence
 
 
@@ -105,3 +105,10 @@ def test_finals_table():
 def test_medal_list_layouts(text):
     weight = {m["name"]: "54" if "54" in m["category"] else "57" for m in sheets.read_medals(text)}
     assert (weight["AAA Bbb"], weight["CCC Ddd"], weight["EEE Fff"]) == ("54", "54", "57")
+
+
+def test_weight_changes():
+    day = dt.date(2024, 1, 1)
+    move = lambda age, w1, w2, years: weight_strain((day, w1, age, False), (day + dt.timedelta(days=int(365 * years)), w2, age, False))
+    assert move("Elite", 54, 57, 1) < 1 < move("Elite", 54, 65, 1)  # an adult does not gain 11 kg in a year
+    assert move("Sub-junior U15", 40, 48, 1) < 1 < move("Sub-junior U15", 40, 60, 1)
