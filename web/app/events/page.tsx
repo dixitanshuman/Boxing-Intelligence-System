@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Filters, Select } from "@/components/filters";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { query } from "@/lib/db";
 import { eventName, month, num, pick, type Params } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function Events({ searchParams }: { searchParams: Promise<P
   const years = Object.entries(Object.groupBy(rows, (r) => r.month.slice(0, 4))).sort(([a], [b]) => b.localeCompare(a));
   return (
     <Shell>
-      <div className="head"><h1>Events</h1><p className="lede">Medallists, brackets and bouts for each event. Events marked partial have gaps in the published results and stay out of every total.</p></div>
+      <div className="head"><h1>Events</h1><p className="lede">Medallists, brackets and bouts for each event. Events marked partial have gaps in the published results and stay out of every total. <Info topic="coverage" /></p></div>
       <Filters>
         <Select name="scope" label="Type" value={scope} options={[["", "All events"], ["international", "International"], ["national", "National"]]} />
         <Select name="india" label="India" value={india} options={[["", "With or without India"], ["yes", "India boxed"]]} />

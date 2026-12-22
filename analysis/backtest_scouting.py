@@ -1,20 +1,20 @@
 """Would the scouting score have found boxers who went on to win international medals?
 
-    python analysis/backtest_scouting.py --data <cleaned folder>
+    python analysis/backtest_scouting.py --data <cleaned folder> --index "Boxing Scoring Index.xlsx"
 
-For each past date it rebuilds ratings and finish points from results before that date only, lists the
+For each past date it rebuilds ratings and index points from results before that date only, lists the
 top 10 per age group and gender, and counts who later won an international medal. The rating rules
 mirror supabase/migrations/*_ratings.sql.
 """
 import argparse
 from pathlib import Path
 
+import openpyxl
 import pandas as pd
 
 AGES = ["Sub-junior U15", "Junior U17", "Youth U19", "U22/U23", "Elite"]
 ROUNDS = {"R64": 1, "R32": 2, "R16": 3, "QF": 4, "SF": 5, "F": 6}
-POINTS = {("international", 1): 6, ("international", 2): 5, ("international", 3): 4, ("international", 5): 1,
-          ("national", 1): 4, ("national", 2): 3, ("national", 3): 2, ("national", 5): 1}
+SHARES = {"International": {1: 1, 2: 0.65, 3: 0.4, 5: 0.2, 9: 0.1}, "Domestic": {1: 1, 2: 0.65, 3: 0.4, 5: 0.2}}
 CUTS = ["2024-01", "2024-07", "2025-01", "2025-07", "2026-01"]
 
 
@@ -35,10 +35,24 @@ def rate(bouts: pd.DataFrame, before: str = "9999") -> tuple[dict, dict, list]:
     return rating, seen, forecasts
 
 
+def index_points(places: pd.DataFrame, workbook: Path) -> list[float]:
+    """Points per placing: first-place value of the event's tier x share for the place."""
+    book = openpyxl.load_workbook(workbook, read_only=True)
+    first = {row[0]: (row[1], row[2]) for row in book["BoxingScoringIndex"].iter_rows(min_row=2, max_row=30, max_col=3, values_only=True)}
+    tier = {row[0]: row[5] for row in book["Competition Tiers"].iter_rows(min_row=2, max_col=6, values_only=True) if row[0]}
+    points = []
+    for event, age, place in zip(places.competition_id, places.age_group, places.place):
+        kind, value = first[tier[f"{event} | {age}"]]
+        points.append(value * SHARES[kind].get(place, 0))
+    return points
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", type=Path, required=True)
-    data = parser.parse_args().data
+    parser.add_argument("--index", type=Path, required=True, help="the Boxing Scoring Index workbook")
+    args = parser.parse_args()
+    data = args.data
     events = pd.read_csv(data / "competitions.csv")[["competition_id", "scope", "month"]]
     athletes = pd.read_csv(data / "athletes.csv", low_memory=False)
     indian = set(athletes[athletes.is_indian == 1].athlete_id)
@@ -50,7 +64,7 @@ def main() -> None:
     bouts = bouts.sort_values(["on_date", "stage", "bout_id"])
     places = pd.read_csv(data / "placings.csv").merge(events, on="competition_id")
     places = places[(places.coverage != "partial") & places.athlete_id.notna()]
-    places["points"] = [POINTS.get(key, 0) for key in zip(places.scope, places.place)]
+    places["points"] = index_points(places, args.index)
 
     forecasts = [f for f in rate(bouts)[2] if f[0] >= "2025"]
     known = [f for f in forecasts if f[2] >= 3]

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Filters, Select } from "@/components/filters";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Medals } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -28,7 +29,7 @@ export default async function States({ searchParams }: { searchParams: Promise<P
         <Select name="year" label="Year" value={year} options={[["All", "All years"], ...["2026", "2025", "2024", "2023"].map((y) => [y, y] as [string, string])]} />
       </Filters>
       {rows.length === 0 ? <p className="empty">No national medals on file for these choices.</p> : <div className="panel scroll"><table>
-        <thead><tr><th className="n">Rank</th><th>State or unit</th><th>Medals</th><th className="hide-s" style={{ width: "34%" }}>Share of colours</th><th className="n">Medallists</th></tr></thead>
+        <thead><tr><th className="n">Rank</th><th>State or unit</th><th>Medals <Info topic="states" /></th><th className="hide-s" style={{ width: "34%" }}>Share of colours <Info topic="states" /></th><th className="n">Medallists</th></tr></thead>
         <tbody>{rows.map((r, i) => <tr key={r.team}><td className="n">{i + 1}</td><td><strong>{teamName(r.team)}</strong></td><td><Medals g={r.g} s={r.s} b={r.b} /></td>
           <td className="hide-s"><span style={{ display: "flex", gap: 2, height: 12, width: `${(100 * (r.g + r.s + r.b)) / top}%` }} aria-hidden>{([["g", r.g], ["s", r.s], ["z", r.b]] as const).map(([k, n]) => n > 0 && <span key={k} className={k} style={{ flex: `${n} 0 0`, borderRadius: 2 }} />)}</span></td>
           <td className="n">{r.boxers}</td></tr>)}</tbody></table></div>}

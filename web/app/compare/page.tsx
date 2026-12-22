@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BoxerPicker } from "@/components/boxer-picker";
 import { Glove } from "@/components/ring";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Boxer, BoutTable, Result, type Corner } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -47,6 +48,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
         <div className="card">
           <div className="corners">{[pair.a, pair.b].flatMap((s, i) => [i === 1 && <span className="vs" key="vs">v</span>,
             <div key={s.athlete_id} className={`corner ${i ? "b" : "a"}`}><Glove /><h2><Link href={`/boxers/${s.athlete_id}`} style={{ textDecoration: "none" }}>{personName(s.display_name)}</Link></h2><p>{from(s)}</p></div>])}</div>
+          <p className="card-info">Tale of the tape <Info topic="head-to-head" /></p>
           <div className="tape">
             <Row name="Won and lost" a={pair.a} b={pair.b} show={(s) => `${s.wins}–${s.bouts - s.wins}`} />
             <Row name="Win rate" a={pair.a} b={pair.b} show={(s) => pct(s.wins, s.bouts)} value={(s) => s.bouts ? s.wins / s.bouts : -1} />
@@ -58,12 +60,12 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
           </div>
         </div>
         {pair.a.gender !== pair.b.gender && <p className="note" style={{ marginTop: ".8rem" }}>These two box in different competitions, women&apos;s and men&apos;s.</p>}
-        <section className="section two">{[pair.a, pair.b].map((s) => <div className="panel" key={s.athlete_id}><h3>{personName(s.display_name)}: last six</h3>
+        <section className="section two">{[pair.a, pair.b].map((s) => <div className="panel" key={s.athlete_id}><h3>{personName(s.display_name)}: last six <Info topic="bouts" /></h3>
           <ol style={{ display: "flex", gap: 4 }}>{form.filter((f) => f.athlete_id === s.athlete_id).map((f, i) => <li key={i}><Result r={f.result} method={f.method} tip={`${f.result === "W" ? "Beat" : "Lost to"} ${personName(f.opponent)}`} /></li>)}</ol>
           <p className="note" style={{ marginTop: ".6rem" }}>Latest on the right.</p></div>)}</section>
-        <section className="section"><header><h2>Past meetings</h2>{met.length > 0 && <p>Results are from the red corner&apos;s side, {personName(pair.a.display_name)}.</p>}</header>
+        <section className="section"><header><h2>Past meetings <Info topic="bouts" /></h2>{met.length > 0 && <p>Results are from the red corner&apos;s side, {personName(pair.a.display_name)}.</p>}</header>
           {met.length ? <div className="panel"><BoutTable bouts={met} /></div> : <p className="empty">They have not met at any event on file.</p>}</section>
-        <section className="section"><header><h2>Shared opponents</h2></header>
+        <section className="section"><header><h2>Shared opponents <Info topic="head-to-head" /></h2></header>
           {common.length ? <div className="panel scroll"><table><thead><tr><th>Opponent</th><th className="n">{personName(pair.a.display_name)}</th><th className="n">{personName(pair.b.display_name)}</th></tr></thead>
             <tbody>{common.map((c) => <tr key={c.opponent_id}><td><Boxer id={c.opponent_id} name={c.opponent} /><span className="sub">{teamName(c.team, c.scope)}</span></td><td className="n">won {c.aw}, lost {c.al}</td><td className="n">won {c.bw}, lost {c.bl}</td></tr>)}</tbody></table></div>
             : <p className="empty">No opponent on file has boxed both of them.</p>}</section>

@@ -1,0 +1,25 @@
+/** Sections of the "How it works" page. Every information button opens one of these. */
+export const TOPICS = {
+  points: "Points system",
+  rating: "Strength rating",
+  score: "Scouting score",
+  tested: "How the score was tested",
+  views: "Scouting lists and tags",
+  depth: "Depth by weight class",
+  "win-rate": "Win rates and win rate bars",
+  decided: "How bouts are decided",
+  rounds: "Win rate by round",
+  years: "Win rate by year",
+  opponents: "Win rate by opponent",
+  records: "A boxer's record",
+  bouts: "Bout strips and judges' marks",
+  "head-to-head": "Head to head",
+  medals: "Medals",
+  states: "States and units",
+  brackets: "Brackets",
+  la28: "LA 2028 classes",
+  qualifying: "LA 2028 qualifying places",
+  names: "Names and identity",
+  coverage: "Events and missing results",
+} as const;
+export type Topic = keyof typeof TOPICS;

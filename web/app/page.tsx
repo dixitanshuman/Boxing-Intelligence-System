@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RingScene } from "@/components/ring";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Boxer, LA28Mark, Medals, WinBars } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -49,20 +50,20 @@ export default async function Home() {
         <div className="stage wrap"><RingScene />
           <div className="result">
             <p><b>{num(total!.wins)}</b>won by India</p>
-            <p className="mid"><b>{pct(total!.wins, total!.bouts)}</b>of {num(total!.bouts)} contested international bouts</p>
+            <p className="mid"><b>{pct(total!.wins, total!.bouts)}</b>of {num(total!.bouts)} contested international bouts <Info topic="win-rate" /></p>
             <p><b>{num(losses)}</b>lost</p>
           </div>
         </div>
         <div className="canvas"><dl className="facts wrap">
-          <div><dt>International medals</dt><dd>{medals!.g + medals!.s + medals!.b}</dd></div>
+          <div><dt>International medals <Info topic="medals" /></dt><dd>{medals!.g + medals!.s + medals!.b}</dd></div>
           <div><dt>Gold</dt><dd>{medals!.g}</dd></div>
           <div><dt>Silver</dt><dd>{medals!.s}</dd></div>
           <div><dt>Bronze</dt><dd>{medals!.b}</dd></div>
-          <div><dt>Indian boxers on file</dt><dd>{num(size!.boxers)}</dd></div>
+          <div><dt>Indian boxers on file <Info topic="names" /></dt><dd>{num(size!.boxers)}</dd></div>
         </dl></div>
       </section>}>
       <section>
-        <header className="head" style={{ marginBottom: "1.2rem" }}><h2>Latest international events</h2></header>
+        <header className="head" style={{ marginBottom: "1.2rem" }}><h2>Latest international events <Info topic="medals" /></h2></header>
         <div className="scroll panel"><table>
           <thead><tr><th>Event</th><th className="hide-s">Level</th><th className="n">Won</th><th className="n">Lost</th><th>Medals</th></tr></thead>
           <tbody>{events.map((e) => (
@@ -75,7 +76,7 @@ export default async function Home() {
       </section>
 
       <section className="section">
-        <header><h2>Win rate by weight class</h2><p>Elite boxers at international events since January 2025, when the current weight classes came in. The notch marks 50%. Paler bars rest on fewer than 10 bouts. Classes marked LA28 are at the next Olympics.</p></header>
+        <header><h2>Win rate by weight class <Info topic="win-rate" /></h2><p>Elite boxers at international events since January 2025, when the current weight classes came in. The notch marks 50%. Paler bars rest on fewer than 10 bouts. Classes marked LA28 are at the next Olympics.</p></header>
         <div className="two">
           {(["F", "M"] as const).map((g) => (
             <div className="panel" key={g}><h3>{g === "F" ? "Women" : "Men"}</h3>
@@ -85,7 +86,7 @@ export default async function Home() {
       </section>
 
       <section className="section">
-        <header><h2>Most decorated elite boxers</h2><p>Elite medals at international events. Win rate covers every international bout on file, at any age level.</p></header>
+        <header><h2>Most decorated elite boxers <Info topic="medals" /></h2><p>Elite medals at international events. Win rate covers every international bout on file, at any age level.</p></header>
         <div className="scroll panel"><table>
           <thead><tr><th>Boxer</th><th className="hide-s">Weight</th><th>Elite medals</th><th className="n">International win rate</th></tr></thead>
           <tbody>{leaders.map((a) => (

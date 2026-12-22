@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Filters, Select } from "@/components/filters";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Boxer, Medals, classKey } from "@/components/ui";
 import { bracket, size, type Node } from "@/lib/bracket";
@@ -54,14 +55,14 @@ export default async function EventPage({ params, searchParams }: Props) {
     <Shell>
       <div className="head"><h1>{eventName(event.name)}</h1>
         <p className="lede">{event.date_from ? `${day(event.date_from)}${event.date_to && event.date_to !== event.date_from ? ` to ${day(event.date_to)}` : ""}` : month(event.month)}. {event.bouts_loaded ? `${num(event.bouts_loaded)} bouts` : "Medal list only"}{event.scope === "international" ? `, ${event.india_bouts} with an Indian boxer` : ""}. {source && <a href={source} rel="noreferrer" target="_blank">Official results (PDF)</a>}</p></div>
-      {event.coverage === "partial" && <div className="alert">The published results for this event have gaps, so it is left out of every total on this site.</div>}
+      {event.coverage === "partial" && <div className="alert">The published results for this event have gaps, so it is left out of every total on this site. <Info topic="coverage" /></div>}
       <section className="two">
-        {table.length > 0 && <div className="panel"><h3>Medal table</h3><table><thead><tr><th>{event.scope === "national" ? "State or unit" : "Country"}</th><th>Medals</th></tr></thead>
+        {table.length > 0 && <div className="panel"><h3>Medal table <Info topic="medals" /></h3><table><thead><tr><th>{event.scope === "national" ? "State or unit" : "Country"}</th><th>Medals</th></tr></thead>
           <tbody>{table.map((t) => <tr key={t.team}><td>{teamName(t.team, event.scope)}</td><td><Medals g={t.g} s={t.s} b={t.b} /></td></tr>)}</tbody></table></div>}
         {chosen && <div className="panel"><h3>{label(chosen)}</h3><table><tbody>{mine.map((m, i) => <tr key={i}><td className="nowrap"><i className={`dot ${["", "g", "s", "z"][m.place]}`} /> {["", "Gold", "Silver", "Bronze"][m.place]}</td>
           <td><Boxer id={m.athlete_id} name={m.name} /><span className="sub">{teamName(m.team, event.scope)}</span></td></tr>)}</tbody></table>{mine.length === 0 && <p className="note">No medallists on file for this class.</p>}</div>}
       </section>
-      {chosen && <section className="section"><header><h2>{tree ? "Bracket" : "Bouts"}</h2></header>
+      {chosen && <section className="section"><header><h2>{tree ? "Bracket" : "Bouts"} <Info topic={tree ? "brackets" : "bouts"} /></h2></header>
         <Filters><Select name="class" label="Class" value={classKey(chosen)} options={classes.map((c) => [classKey(c), label(c) + (c.india && event.scope === "international" ? " (India)" : "")])} /></Filters>
         {tree && <div className="tree"><Tree node={tree} scope={event.scope} /></div>}
         {tree && outside > 0 && <p className="note">{outside} more {outside === 1 ? "bout is" : "bouts are"} listed below but could not be placed in the bracket.</p>}
@@ -73,7 +74,7 @@ export default async function EventPage({ params, searchParams }: Props) {
             <td className="nowrap">{b.winner ? <><i className={`dot ${b.winner === "R" ? "cr" : "cb"}`} /> {b.winner === "R" ? "Red" : "Blue"} {b.winner === "R" ? score(b.method, b.score_red, b.score_blue) : score(b.method, b.score_blue, b.score_red)}</> : METHODS[b.method ?? "NC"]}
               {b.stop_round && STOPPAGES.includes(b.method ?? "") && <span className="sub">round {b.stop_round}</span>}</td></tr>)}</tbody></table></div>}
       </section>}
-      {issues.length > 0 && <section className="section"><header><h2>Known gaps</h2></header><ul className="note">{issues.map((x, i) => <li key={i}>{x.message}</li>)}</ul></section>}
+      {issues.length > 0 && <section className="section"><header><h2>Known gaps <Info topic="coverage" /></h2></header><ul className="note">{issues.map((x, i) => <li key={i}>{x.message}</li>)}</ul></section>}
     </Shell>
   );
 }

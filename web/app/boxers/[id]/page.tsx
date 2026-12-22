@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Boxer, BoutTable, LA28Mark, Medals, Result, classKey, type Corner } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -48,29 +49,29 @@ export default async function BoxerPage({ params }: Props) {
     <Shell>
       <div className="head"><h1>{personName(boxer.display_name)}</h1>
         <p className="lede">{[boxer.gender === "F" ? "Women" : "Men", boxer.weight_class, boxer.age_group, boxer.is_indian ? teamName(boxer.home_team) || "India" : teamName(boxer.nation, "international")].filter(Boolean).join(", ")}{inLA28(boxer.gender, boxer.weight_class, boxer.age_group) && <LA28Mark />}</p></div>
-      {boxer.identity_status === "unsure" && <div className="alert"><p><strong>Identity not confirmed.</strong> This may be the same person as another record, so the two are kept apart and either record may be incomplete.</p>
+      {boxer.identity_status === "unsure" && <div className="alert"><p><strong>Identity not confirmed.</strong> <Info topic="names" /> This may be the same person as another record, so the two are kept apart and either record may be incomplete.</p>
         {others.length > 0 && <ul>{others.map((o) => <li key={o.athlete_id}><Boxer id={o.athlete_id} name={o.display_name} />, {[o.weight_class, o.is_indian ? teamName(o.home_team) || "India" : teamName(o.nation, "international")].filter(Boolean).join(", ")}</li>)}</ul>}</div>}
       <dl className="stats panel">
-        <div><dt>All bouts</dt><dd>{boxer.wins}–{boxer.bouts - boxer.wins}<small>{pct(boxer.wins, boxer.bouts)} won</small></dd></div>
+        <div><dt>All bouts <Info topic="records" /></dt><dd>{boxer.wins}–{boxer.bouts - boxer.wins}<small>{pct(boxer.wins, boxer.bouts)} won</small></dd></div>
         <div><dt>International</dt><dd>{boxer.intl_wins}–{boxer.intl_bouts - boxer.intl_wins}<small>{pct(boxer.intl_wins, boxer.intl_bouts)} won</small></dd></div>
-        {boxer.rating !== null && <div><dt>Strength rating</dt><dd>{Math.round(boxer.rating)}<small>{boxer.gain === null ? "first rated in the last 12 months" : `${boxer.gain >= 0 ? "up" : "down"} ${Math.abs(Math.round(boxer.gain))} in 12 months`}</small></dd></div>}
+        {boxer.rating !== null && <div><dt>Strength rating <Info topic="rating" /></dt><dd>{Math.round(boxer.rating)}<small>{boxer.gain === null ? "first rated in the last 12 months" : `${boxer.gain >= 0 ? "up" : "down"} ${Math.abs(Math.round(boxer.gain))} in 12 months`}</small></dd></div>}
         <div><dt>Wins by stoppage</dt><dd>{boxer.stoppage_wins}<small>{pct(boxer.stoppage_wins, boxer.wins)} of wins</small></dd></div>
         <div><dt>Weights boxed</dt><dd>{weights.length > 1 ? `${weights.length}` : (weights[0] ?? boxer.weight_class)}<small>{weights.length > 1 ? weights.join(", then ") : ""}</small></dd></div>
-        <div><dt>International medals</dt><dd><Medals g={boxer.intl_gold} s={boxer.intl_silver} b={boxer.intl_bronze} /></dd></div>
+        <div><dt>International medals <Info topic="medals" /></dt><dd><Medals g={boxer.intl_gold} s={boxer.intl_silver} b={boxer.intl_bronze} /></dd></div>
         {boxer.is_indian && <div><dt>National medals</dt><dd><Medals g={boxer.nat_gold} s={boxer.nat_silver} b={boxer.nat_bronze} /></dd></div>}
       </dl>
       <p className="note" style={{ marginTop: ".8rem" }}>Won and lost cover contested bouts at events with complete results. Walkovers{boxer.partial_bouts > 0 ? ` and ${boxer.partial_bouts} bouts at partly recorded events` : ""} are listed below but not counted. <Link href={`/compare?a=${boxer.athlete_id}`}>Compare with another boxer</Link></p>
 
-      {bouts.length > 0 && <section className="section"><header><h2>Every bout in order</h2><p>Oldest first. Filled is a win, outlined is a loss, grey is a walkover or no contest.</p></header>
+      {bouts.length > 0 && <section className="section"><header><h2>Every bout in order <Info topic="bouts" /></h2><p>Oldest first. Filled is a win, outlined is a loss, grey is a walkover or no contest.</p></header>
         <div className="panel form">{byYear.map(([year, list]) => <div key={year}><p>{year}</p><ol>{[...list!].reverse().map((b) => <li key={b.bout_id}>
           <Result r={b.result} method={b.method} tip={`${b.result === "W" ? "Beat" : b.result === "L" ? "Lost to" : "Met"} ${personName(b.opponent)} (${b.opponent_team ?? "?"}), ${score(b.method, b.votes_for, b.votes_against)}${b.stop_round && STOPPAGES.includes(b.method ?? "") ? ` in round ${b.stop_round}` : ""}. ${eventName(b.competition)}, ${month(b.month)}`} /></li>)}</ol></div>)}</div></section>}
 
-      {finishes.length > 0 && <section className="section"><header><h2>Medals</h2></header><div className="panel scroll"><table><thead><tr><th>Medal</th><th>Event</th><th>Class</th></tr></thead><tbody>
+      {finishes.length > 0 && <section className="section"><header><h2>Medals <Info topic="medals" /></h2></header><div className="panel scroll"><table><thead><tr><th>Medal</th><th>Event</th><th>Class</th></tr></thead><tbody>
         {finishes.map((f, i) => <tr key={i}><td className="nowrap"><i className={`dot ${["", "g", "s", "z"][f.place]}`} /> {["", "Gold", "Silver", "Bronze"][f.place]}</td>
           <td><Link href={`/events/${f.competition_id}?class=${encodeURIComponent(classKey(f))}`}>{eventName(f.name)}</Link><span className="sub">{month(f.month)}, {f.scope}{f.coverage === "partial" ? ", partial event, not counted" : ""}</span></td>
           <td>{f.weight_class}<span className="sub">{f.age_group}</span></td></tr>)}</tbody></table></div></section>}
 
-      <section className="section"><header><h2>Bouts</h2></header>
+      <section className="section"><header><h2>Bouts <Info topic="bouts" /></h2></header>
         {bouts.length ? <div className="panel"><BoutTable bouts={bouts} /></div> : <p className="empty">No bouts on file. This boxer appears only in a medal list.</p>}</section>
     </Shell>
   );

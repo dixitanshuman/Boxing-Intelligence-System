@@ -185,6 +185,19 @@ button:hover, .btn:hover { background: #a91725; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .judges { display: inline-flex; gap: 3px; margin-left: .6rem; } .judges i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); } .judges .for { background: var(--ink); box-shadow: none; }
 
+/* The (i) button and the page it opens. */
+.info { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; color: var(--blue); font: 700 .82rem/1 Georgia, serif; font-style: italic; text-decoration: none; vertical-align: middle; position: relative; flex: none; }
+a.info::after { content: ""; position: absolute; inset: -9px; } a.info:hover { background: var(--blue); color: #fff; box-shadow: none; }
+[data-theme="dark"] .info { color: #8fb2ff; } [data-theme="dark"] a.info:hover { background: #8fb2ff; color: var(--night); }
+.ring .info, .card .info, .head .info { color: inherit; }
+.card-info { display: flex; justify-content: center; align-items: center; gap: .5rem; padding-top: .9rem; font: 700 1.2rem/1 var(--display); }
+.contents { display: grid; gap: 1.4rem 2rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 2.5rem; } .contents h2 { font-size: 1.25rem; margin-bottom: .4rem; } .contents li { padding-block: .18rem; }
+.topic { grid-template-columns: minmax(0, 1fr); margin-top: 1.2rem; scroll-margin-top: 1rem; display: grid; gap: .9rem; } .topic > * { min-width: 0; } .topic p, .topic li { max-width: 75ch; }
+.topic:target { box-shadow: 0 0 0 3px #e0ac2b; }
+.plain { display: grid; gap: .5rem; padding-left: 1.1rem; list-style: disc; }
+.explain { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; margin-bottom: .7rem; font-weight: 600; } .explain > span { white-space: nowrap; }
+.formula { font: 700 1.25rem/1.3 var(--display); background: var(--line-2); padding: .7rem 1rem; border-radius: 4px; justify-self: start; }
+
 /* LA 2028: a championship-belt gold, used for nothing else but medals. */
 .la28 { display: inline-block; font: 700 .78rem/1.35 var(--display); padding: 0 .35rem; border-radius: 3px; background: #e0ac2b; color: #1d1500; vertical-align: 1px; letter-spacing: .02em; }
 .classes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); } .classes > li { border-top: 5px solid #e0ac2b; }
@@ -198,7 +211,7 @@ button:hover, .btn:hover { background: #a91725; }
 .boxer-card { position: relative; overflow: hidden; background: linear-gradient(160deg, #1a2850, #0b1228); color: #fff; border-radius: 6px; padding: 1.4rem; border-top: 6px solid var(--corner-r); display: grid; gap: .5rem; align-content: end; min-height: 270px; padding-top: 7.6rem; }
 .boxer-card .glove { position: absolute; right: -18px; top: -22px; width: 140px; color: var(--corner-r); rotate: -18deg; } .boxer-card .place { position: absolute; left: 1.4rem; top: 1rem; font: 800 3.4rem/1 var(--display); }
 .boxer-card h2 { font-size: 2.4rem; font-weight: 800; position: relative; } .boxer-card a { text-decoration: none; } .boxer-card a:hover { text-decoration: underline; } .boxer-card p { color: #c6cee2; } .boxer-card .tag { background: #2b3a69; color: #fff; }
-.boxer-card dl { display: grid; grid-template-columns: repeat(4, auto); gap: .8rem; border-top: 1px solid #33416d; padding-top: .8rem; margin-top: .3rem; } .boxer-card dt { font-size: .82rem; color: #c6cee2; } .boxer-card dd { font: 700 1.7rem/1.1 var(--display); }
+.boxer-card dl { display: grid; grid-template-columns: repeat(3, auto); gap: .8rem; border-top: 1px solid #33416d; padding-top: .8rem; margin-top: .3rem; } .boxer-card dt { font-size: .82rem; color: #c6cee2; } .boxer-card dd { font: 700 1.7rem/1.1 var(--display); }
 .two > .panel { min-width: 0; } .prospects { padding: 0; margin: 0; list-style: none; }
 .tags { display: inline-flex; flex-wrap: wrap; gap: .3rem; } .rules { display: grid; gap: .8rem; }
 .meter { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: var(--track); margin-right: .5rem; overflow: hidden; } .meter span { display: block; height: 100%; background: var(--corner-r); }

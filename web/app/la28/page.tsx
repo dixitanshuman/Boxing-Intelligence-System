@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Boxer } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -31,7 +32,7 @@ export default async function Road() {
     <Shell>
       <div className="head"><h1>Road to LA 2028</h1><p className="lede">Fourteen Olympic weight classes, seven for women and seven for men, and where India stands in each.</p></div>
       {(["F", "M"] as const).map((g) => (
-        <section className={g === "M" ? "section" : undefined} key={g}><header><h2>{g === "F" ? "Women" : "Men"}</h2></header>
+        <section className={g === "M" ? "section" : undefined} key={g}><header><h2>{g === "F" ? "Women" : "Men"} <Info topic="la28" /></h2></header>
           <ul className="classes">{LA28.filter((c) => c.gender === g).map((c) => {
             const r = record(g, c.weight);
             return <li className="panel" key={c.weight}>
@@ -41,12 +42,12 @@ export default async function Road() {
             </li>; })}</ul></section>))}
       <p className="note" style={{ marginTop: "1rem" }}>Win rates are elite international bouts since January 2025. Names are boxers whose latest class this is, seen in the last 12 months, ranked by <Link href="/scouting">strength rating</Link>. This is not a selection order.</p>
 
-      <section className="section"><header><h2>Not at LA 2028</h2><p>World Boxing has ten classes per gender and LA28 has seven. Boxers in these six must enter another class to reach the Games.</p></header>
+      <section className="section"><header><h2>Not at LA 2028 <Info topic="la28" /></h2><p>World Boxing has ten classes per gender and LA28 has seven. Boxers in these six must enter another class to reach the Games.</p></header>
         <div className="panel scroll"><table><thead><tr><th>Class</th><th>LA28 class to enter</th><th>India&apos;s win rate</th><th>Highest-rated Indians</th></tr></thead>
           <tbody>{NOT_AT_LA28.map((c) => { const r = record(c.gender, c.weight); return <tr key={c.gender + c.weight}><td className="nowrap"><strong>{c.gender === "F" ? "Women" : "Men"} {c.weight}</strong></td><td>{c.move}</td>
             <td className="nowrap">{r ? <>{pct(r.wins, r.bouts)} <span className="muted">of {r.bouts}</span></> : "–"}</td><td>{names(top(c.gender, c.weight))}</td></tr>; })}</tbody></table></div></section>
 
-      <section className="section"><header><h2>How India can qualify</h2><p>One boxer per class for each country. A country stops entering a class once it holds that place.</p></header>
+      <section className="section"><header><h2>How India can qualify <Info topic="qualifying" /></h2><p>One boxer per class for each country. A country stops entering a class once it holds that place.</p></header>
         <ol className="route">{QUALIFIERS.map((q) => <li key={q.name}><strong>{q.name}</strong><span>{q.where}, {q.when}</span><span>{q.places}</span></li>)}</ol>
         <div className="two" style={{ marginTop: "1.5rem" }}>{(["F", "M"] as const).map((g) => <div className="panel scroll" key={g}><h3>{g === "F" ? "Women" : "Men"}: places per event</h3><table>
           <thead><tr><th>Class</th><th className="n">Worlds</th><th className="n">Asia</th><th className="n">Rome</th><th className="n">Budapest</th></tr></thead>

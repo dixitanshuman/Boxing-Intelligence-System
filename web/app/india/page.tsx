@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Filters, Select } from "@/components/filters";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Split, WinBars } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -49,21 +50,21 @@ export default async function India({ searchParams }: { searchParams: Promise<Pa
       </Filters>
       {bouts === 0 ? <p className="empty">No contested bouts match these choices. Try a longer period or another age group.</p> : <>
         <dl className="stats panel">
-          <div><dt>Win rate</dt><dd>{pct(won, bouts)}</dd></div><div><dt>Won</dt><dd>{num(won)}</dd></div><div><dt>Lost</dt><dd>{num(bouts - won)}</dd></div>
-          <div><dt>Won by stoppage</dt><dd>{n("W", "stopped")}</dd></div><div><dt>Lost by stoppage</dt><dd>{n("L", "stopped")}</dd></div>
+          <div><dt>Win rate <Info topic="win-rate" /></dt><dd>{pct(won, bouts)}</dd></div><div><dt>Won</dt><dd>{num(won)}</dd></div><div><dt>Lost</dt><dd>{num(bouts - won)}</dd></div>
+          <div><dt>Won by stoppage <Info topic="decided" /></dt><dd>{n("W", "stopped")}</dd></div><div><dt>Lost by stoppage</dt><dd>{n("L", "stopped")}</dd></div>
         </dl>
-        <section className="section"><header><h2>By weight class</h2><p>The notch marks 50%. Paler bars rest on fewer than 10 bouts.</p></header>
+        <section className="section"><header><h2>By weight class <Info topic="win-rate" /></h2><p>The notch marks 50%. Paler bars rest on fewer than 10 bouts.</p></header>
           <div className="two">{(["F", "M"] as const).filter((g) => classes.some((c) => c.gender === g)).map((g) => (
             <div className="panel" key={g}><h3>{g === "F" ? "Women" : "Men"}</h3><WinBars label="118px" rows={classes.filter((c) => c.gender === g).map((c) => ({ ...c, key: c.weight_class, name: c.weight_class, la28: inLA28(g, c.weight_class, age) }))} /></div>))}</div></section>
-        <section className="section"><header><h2>How bouts are decided</h2><p>Unanimous means the losing boxer got no judge&apos;s vote. A split loss is the closest to being turned around.</p></header>
+        <section className="section"><header><h2>How bouts are decided <Info topic="decided" /></h2><p>Unanimous means the losing boxer got no judge&apos;s vote. A split loss is the closest to being turned around.</p></header>
           <div className="two"><div className="panel"><h3>{won} wins</h3><Split name="How wins were decided" parts={parts("W")} /></div>
             <div className="panel"><h3>{bouts - won} losses</h3><Split name="How losses were decided" parts={parts("L")} /></div></div></section>
         <section className="section two">
-          <div className="panel"><h3>By round</h3><WinBars label="130px" rows={rounds.map((r) => ({ ...r, key: r.round, name: ROUND_NAMES[r.round]! }))} />
+          <div className="panel"><h3>By round <Info topic="rounds" /></h3><WinBars label="130px" rows={rounds.map((r) => ({ ...r, key: r.round, name: ROUND_NAMES[r.round]! }))} />
             <p className="note" style={{ marginTop: "1rem" }}>Round-robin groups and Olympic qualifiers have no round on file, so they are left out here.</p></div>
-          <div className="panel"><h3>By year, since 2023</h3><Years rows={years} /></div>
+          <div className="panel"><h3>By year, since 2023 <Info topic="years" /></h3><Years rows={years} /></div>
         </section>
-        <section className="section"><header><h2>By opponent</h2><p>The 20 countries India has met most often in this period.</p></header>
+        <section className="section"><header><h2>By opponent <Info topic="opponents" /></h2><p>The 20 countries India has met most often in this period.</p></header>
           <div className="panel two">{[countries.slice(0, 10), countries.slice(10)].map((half, i) => half.length > 0 &&
             <WinBars key={i} label="140px" rows={half.map((c) => ({ ...c, key: c.team, name: teamName(c.team, "international") }))} />)}</div></section>
       </>}

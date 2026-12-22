@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Filters, Select } from "@/components/filters";
+import { Info } from "@/components/info";
 import { Shell } from "@/components/shell";
 import { Boxer, LA28Mark, Medals } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -51,9 +52,9 @@ export default async function Boxers({ searchParams }: { searchParams: Promise<P
         <Select name="sort" label="Sort by" value={sort} options={[["international", "International medals"], ["national", "National medals"], ["bouts", "Most bouts"], ["name", "Name"]]} />
       </Filters>
       {rows.length === 0 ? <p className="empty">No boxers match. Check the spelling, or try one word of the name; result sheets often print only a first name.</p> : <>
-        <p className="note" style={{ marginBottom: ".8rem" }}>{num(total)} boxers</p>
+        <p className="note" style={{ marginBottom: ".8rem" }}>{num(total)} boxers <Info topic="names" /></p>
         <div className="panel scroll"><table>
-          <thead><tr><th>Boxer</th><th>Weight</th><th>Age group</th><th className="n">Won</th><th className="n">Lost</th><th className="n">Win rate</th><th>International</th>{from === "india" && <th>National</th>}</tr></thead>
+          <thead><tr><th>Boxer</th><th>Weight</th><th>Age group</th><th className="n">Won</th><th className="n">Lost</th><th className="n">Win rate <Info topic="win-rate" /></th><th>International <Info topic="medals" /></th>{from === "india" && <th>National</th>}</tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.athlete_id}>
               <td><Boxer id={r.athlete_id} name={r.display_name} /> {r.identity_status === "unsure" && <span className="tag">identity unsure</span>}
