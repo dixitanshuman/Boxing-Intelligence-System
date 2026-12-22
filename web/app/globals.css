@@ -224,12 +224,15 @@ a.info::after { content: ""; position: absolute; inset: -9px; } a.info:hover { b
 .foot { border-top: 1px solid var(--line); padding-block: 1.5rem 2.5rem; font-size: .9rem; color: var(--ink-2); }
 .foot .wrap { display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; }
 
+/* Below this width the menu no longer fits beside the name and the bell, so it gets its own row. */
+@media (max-width: 1140px) {
+  .top nav { order: 3; margin-inline: -1.25rem; padding-inline: 1.25rem; width: calc(100% + 2.5rem); } .bell { margin-left: auto; }
+}
 @media (max-width: 700px) {
-  .top nav { margin-inline: -1.25rem; padding-inline: 1.25rem; width: calc(100% + 2.5rem); }
   .top nav a { padding-inline: .6rem; }
   .bar { grid-template-columns: var(--label-s, 74px) 1fr 86px; gap: .5rem; }
   .events > a { grid-template-columns: 1fr auto; } .events > a > :first-child { grid-column: 1 / -1; }
-  .top nav { order: 3; } .bell { margin-left: auto; } .result { inset-inline: 9%; font-size: .8rem; } .result .mid { max-width: 13ch; }
+  .result { inset-inline: 9%; font-size: .8rem; } .result .mid { max-width: 13ch; }
   .corner { min-height: 190px; } .corner .glove { width: 84px; top: 26%; } .corner h2, .corner p { max-width: none; } .vs { padding-inline: .3rem; }
   td, th { padding-inline: .4rem; } .medals { gap: .45rem; } .medals span { gap: .2rem; } .tape > div { grid-template-columns: 1fr minmax(90px, 150px) 1fr; }
   .pickers { grid-template-columns: 1fr; } .hide-s { display: none; }
