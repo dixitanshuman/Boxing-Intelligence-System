@@ -29,7 +29,7 @@ python -m pytest -q
 - **Partial events** have `coverage` = partial in competitions, bouts and placings, and their own sheets in the Excel file. Leave them out of totals and trends.
 - **Same boxer:** two records are joined when their names match with more than 50% confidence. They stay apart when something rules it out:
   both at one event, birth years or age groups that cannot fit, weights too far apart, or several boxers who fit equally well.
-- **Decisions by a person** go in `identity_decisions.csv` (`--decisions` in run and validate). Those records are kept as separate boxers, marked `unsure` in
+- **Decisions by a person** go in `identity_decisions.csv` (`--decisions` in run and validate). `same` joins the records. `different` keeps them as separate boxers, marked `unsure` in
   `identity_status`, with the possible match in `may_be_same_as`. The file holds names, so it is not in the repository.
 - **Weight:** records are joined only if the change of weight class is one real boxers make. The limits come from boxers known by full name and team, by age
   group and time between events. When a name fits several boxers, the closest weight counts in favour.

@@ -106,7 +106,7 @@ def known_results(t):
 
 
 def decisions_kept(t, path):
-    """Every pair a person asked to keep apart is two boxers, both marked unsure."""
+    """A person's decisions hold: pairs kept apart are two boxers marked unsure, confirmed pairs are one."""
     rows = read_csv(path)
     status = {a["athlete_id"]: a for a in t["athletes"]}
     codes = {c["competition_id"]: c["code"] for c in t["competitions"]}
@@ -121,14 +121,19 @@ def decisions_kept(t, path):
             parts = rest.rstrip(")").split(", ", 2)
             out |= {i for i, team in who[name, parts[2]] if team in parts[0].split("/")}
         return out
-    together, unmarked = [], []
+    together, unmarked, parted = [], [], []
     for row in rows:
         a, b = ids(row["records_a"]), ids(row["records_b"])
+        if row["decision"] == "same":
+            if len(a | b) != 1:
+                parted.append(row["question"])
+            continue
         if not any(x != y and y in status[x]["may_be_same_as"].split(", ") for x in a for y in b):
             unmarked.append(row["question"])
         if len(a) == 1 and a == b:
             together.append(row["question"])
-    yield f"{len(rows)} listed matches are kept as two boxers", together
+    yield "confirmed matches are one boxer", parted
+    yield "listed matches are kept as two boxers", together
     yield "boxers in listed matches are marked unsure", unmarked
 
 

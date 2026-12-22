@@ -321,15 +321,16 @@ def context(a: Cluster, b: Cluster) -> float:
     return score + (0.5 if gap[0] <= 400 else 0) + 4 * cluster_confidence(a, b)
 
 
+CONFIRMED = "confirmed by a person"
 UNCONFIRMED = "kept apart for now, not confirmed as the same boxer"
 AMBIGUOUS = "several different boxers fit this name equally well"
 TEAM_MARGIN = 0.5  # how much better than a team-mate a match must be
 
 
-def link(records, apart=()):
+def link(records, apart=(), together=()):
     """Agglomerate records into boxers. Returns clusters, the merge log and the pairs held apart.
 
-    apart: (record ids, record ids) pairs that must not end up in one boxer."""
+    apart, together: (record ids, record ids) pairs that a person asked to keep separate, or confirmed as one boxer."""
     clusters = {r.rid: Cluster(r) for r in records}
     by_token = collections.defaultdict(set)
     for r in records:
@@ -424,6 +425,15 @@ def link(records, apart=()):
             break
         support, x, y, conf, share = best
         join(x, y, conf, share, support, "; settled by the shared team")
+    for one, other in together:
+        home = {r.rid: x for x, c in clusters.items() for r in c.records}
+        for y in sorted({home[r] for r in (*one, *other)} - {home[one[0]]}):
+            x = home[one[0]]
+            if clusters[x].events & clusters[y].events:
+                raise ValueError(f"confirmed match boxed twice at one event: {clusters[x].keys} and {clusters[y].keys}")
+            merges.append(dict(kept=x, merged=y, name_confidence=round(cluster_confidence(clusters[x], clusters[y]), 2), share_against_rivals=1.0, support=0,
+                               evidence=CONFIRMED, records=[r.rid for r in clusters[y].records], into=[r.rid for r in clusters[x].records]))
+            clusters[x].absorb(clusters.pop(y))
     # Last, so that nothing else moves: take the listed matches apart again. Records that joined later go to the closer side.
     for one, other in apart:
         home = {r.rid: x for x, c in clusters.items() for r in c.records}

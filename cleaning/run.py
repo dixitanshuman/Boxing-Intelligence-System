@@ -168,16 +168,16 @@ def competition_facts(comp, rows, kinds, medal_only, log):
 
 
 def read_decisions(path, records, label):
-    """Pairs of record groups to keep apart, from the records named in each row."""
+    """decision ('different' or 'same') -> pairs of record groups, from the records named in each row."""
     by_label = collections.defaultdict(list)
     for r in records:
         by_label[label(r)].append(r.rid)
-    out = []
+    out = {"different": [], "same": []}
     for row in read_csv(path):
         sides = [[i for name in row[k].split("; ") for i in by_label.get(name, [])] for k in ("records_a", "records_b")]
         if not all(sides):
             raise ValueError(f"{path.name}, question {row['question']}: records not found")
-        out.append(tuple(sides))
+        out[row["decision"]].append(tuple(sides))
     return out
 
 
@@ -185,7 +185,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--decisions", type=Path, help="identity_decisions.csv: records that a person asked to keep apart")
+    ap.add_argument("--decisions", type=Path, help="identity_decisions.csv: records that a person asked to keep apart, or confirmed as one boxer")
     ap.add_argument("--cache", type=Path, default=Path("sheet-text"))
     args = ap.parse_args()
     csvs = args.source / "database" / "csv"
@@ -209,8 +209,8 @@ def main():
     births = {cid: sheets.read_births(t) for cid, t in texts.items()}
     identity.attach_births(records, births)
     label = lambda r: f"{max(r.names, key=r.names.get)} ({'/'.join(r.teams)}, {r.weight}, {by_id[r.comp]['code']})"
-    decisions = read_decisions(args.decisions, records, label) if args.decisions else []
-    clusters, merges, apart = identity.link(records, decisions)
+    decisions = read_decisions(args.decisions, records, label) if args.decisions else {"different": [], "same": []}
+    clusters, merges, apart = identity.link(records, decisions["different"], decisions["same"])
     ids = assign_ids(clusters, old_athletes)
     owner = {r.rid: ids[k] for k, c in clusters.items() for r in c.records}
     for r in records:
@@ -297,7 +297,7 @@ def main():
         row["coverage"] = coverage[row["competition_id"]]
     athletes, aliases = [], []
     in_doubt = collections.defaultdict(set)  # boxer -> boxers they may be the same as
-    for one, other in decisions:
+    for one, other in decisions["different"]:
         for x in {owner[r] for r in one}:
             for y in {owner[r] for r in other}:
                 in_doubt[x].add(y)

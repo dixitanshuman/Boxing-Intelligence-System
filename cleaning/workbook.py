@@ -15,6 +15,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from cleaning.common import read_csv
+from cleaning.identity import CONFIRMED
 
 HEAD, FILL = Font(name="Arial", size=10, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F3864")
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f]")  # left in some old values in the change log
@@ -22,7 +23,7 @@ NUMBER = re.compile(r"-?(0|[1-9]\d{0,14})(\.\d+)?")
 
 
 def doubtful(m):
-    return m["is_indian"] == "1" and float(m["name_confidence"]) <= 0.7
+    return m["is_indian"] == "1" and float(m["name_confidence"]) <= 0.7 and m["evidence"] != CONFIRMED
 
 
 def separate(row):

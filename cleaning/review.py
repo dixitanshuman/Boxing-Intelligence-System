@@ -15,7 +15,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from cleaning.common import read_csv
-from cleaning.identity import AMBIGUOUS
+from cleaning.identity import AMBIGUOUS, CONFIRMED
 
 HEAD = ["No.", "Boxer", "Events", "Records A", "Records B", "Name match", "Weights A", "Weights B", "Why it is unsure", "Now stored as", "Same boxer? (Yes/No)"]
 WIDTHS = [6, 24, 8, 58, 58, 9, 16, 16, 34, 13, 14]
@@ -49,7 +49,7 @@ def questions(data: Path) -> list[dict]:
     out, unsure = [], collections.defaultdict(list)
     for m in merges:
         a = top.get(m["athlete_id"])
-        if not a or m["evidence"].startswith("two spellings"):
+        if not a or m["evidence"] == CONFIRMED or m["evidence"].startswith("two spellings"):
             continue
         thin = float(m["name_confidence"]) <= 0.7
         crossing = a["athlete_id"] in weakest and "same team" not in m["evidence"] and "one-word name" in m["evidence"]
