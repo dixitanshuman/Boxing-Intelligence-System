@@ -37,3 +37,26 @@ python -m pytest -q
 - **Finals marked `official medal table`** in `verification` have a winner and score but no judges' cards, because the book has none.
 - **2023 National Games (Goa)** is left out: its scan cannot be read. The 2025 Khelo India women's finals come from a published report.
 - `pipeline/` is the original parser. The cleaning step reuses its weight-class reader.
+
+# Database and website
+
+| Folder | What it is |
+|---|---|
+| `supabase/migrations` | Tables, the per-boxer summary, the website's limited role, and the token-gated loading functions |
+| `loader` | Checks the cleaned CSV files and loads them; the live tables change only if every check passes |
+| `web` | The website (Next.js on Vercel, Mumbai region) |
+
+**Reload the data:** an owner opens a load in the Supabase SQL editor with `select ops.open_ingest('<sha-256 of a random secret>')`, then runs
+`python -m loader.load` (see its help). The load closes itself when it succeeds.
+
+**Website settings (Vercel environment variables)**
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | transaction pooler connection for the `webapp_site` role |
+| `SITE_PASSWORD_HASH` | output of `echo -n 'the password' \| npm run -s password` in `web` |
+| `SESSION_SECRET` | at least 32 random characters; changing it signs everybody out |
+
+Every page needs the site password. The website's role cannot read dates of birth. Never commit the result tables: they name boxers under 18.
+
+**Run it locally:** `cd web && npm ci && npm run dev`, with the three variables set. Checks: `npm run typecheck && npm test && npm run build`.
