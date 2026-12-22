@@ -167,10 +167,25 @@ def competition_facts(comp, rows, kinds, medal_only, log):
         put("coverage", "medals only", "official medal list")
 
 
+def read_decisions(path, records, label):
+    """Pairs of record groups to keep apart, from the records named in each row."""
+    by_label = collections.defaultdict(list)
+    for r in records:
+        by_label[label(r)].append(r.rid)
+    out = []
+    for row in read_csv(path):
+        sides = [[i for name in row[k].split("; ") for i in by_label.get(name, [])] for k in ("records_a", "records_b")]
+        if not all(sides):
+            raise ValueError(f"{path.name}, question {row['question']}: records not found")
+        out.append(tuple(sides))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--decisions", type=Path, help="identity_decisions.csv: records that a person asked to keep apart")
     ap.add_argument("--cache", type=Path, default=Path("sheet-text"))
     args = ap.parse_args()
     csvs = args.source / "database" / "csv"
@@ -193,7 +208,9 @@ def main():
     places_by_record, unplaced = identity.attach_official(records, read_officials(comps, texts, old_placings, rows), by_id)
     births = {cid: sheets.read_births(t) for cid, t in texts.items()}
     identity.attach_births(records, births)
-    clusters, merges, apart = identity.link(records)
+    label = lambda r: f"{max(r.names, key=r.names.get)} ({'/'.join(r.teams)}, {r.weight}, {by_id[r.comp]['code']})"
+    decisions = read_decisions(args.decisions, records, label) if args.decisions else []
+    clusters, merges, apart = identity.link(records, decisions)
     ids = assign_ids(clusters, old_athletes)
     owner = {r.rid: ids[k] for k, c in clusters.items() for r in c.records}
     for r in records:
@@ -279,6 +296,12 @@ def main():
     for row in [*rows, *placing_rows]:
         row["coverage"] = coverage[row["competition_id"]]
     athletes, aliases = [], []
+    in_doubt = collections.defaultdict(set)  # boxer -> boxers they may be the same as
+    for one, other in decisions:
+        for x in {owner[r] for r in one}:
+            for y in {owner[r] for r in other}:
+                in_doubt[x].add(y)
+                in_doubt[y].add(x)
     for k, c in clusters.items():
         teams = collections.Counter()
         for r in c.records:
@@ -297,6 +320,7 @@ def main():
                              nation="IND" if indian else teams.most_common(1)[0][0] if teams else "", is_indian=int(indian), date_of_birth=dob,
                              dob_source="entry list" if dob else "", home_team=home, teams=", ".join(t for t, _ in teams.most_common()),
                              n_events=len(c.events), is_provisional=int(indian and not dob), identity_basis=basis,
+                             identity_status="unsure" if in_doubt[ids[k]] else "", may_be_same_as=", ".join(map(str, sorted(in_doubt[ids[k]]))),
                              born_from=max(c.born[0], 1900), born_to=c.born[1],
                              first_seen=min(r.first for r in c.records).isoformat(), last_seen=max(r.last for r in c.records).isoformat()))
         for r in c.records:
@@ -304,10 +328,11 @@ def main():
                 aliases += [dict(athlete_id=ids[k], alias=n, team=t, competition_id=r.comp) for t in r.teams]
     athletes.sort(key=lambda a: a["athlete_id"])
     aliases.sort(key=lambda a: (a["athlete_id"], int(a["competition_id"]), a["alias"]))
-    label = lambda r: f"{max(r.names, key=r.names.get)} ({'/'.join(r.teams)}, {r.weight}, {by_id[r.comp]['code']})"
     merge_rows = []
     for i, m in enumerate(merges, 1):
         r = records[m["merged"]]
+        if not {owner[i] for i in m["into"]} & {owner[i] for i in m["records"]}:
+            continue  # taken apart again by a decision; listed in athletes_kept_apart
         merge_rows.append(dict(merge_id=i, athlete_id=owner[m["merged"]], name=next(iter(records[m["kept"]].names)), is_indian=int(r.pool == "IND"),
                                name_confidence=m["name_confidence"], share_against_rivals=m["share_against_rivals"], evidence=m["evidence"],
                                records_a="; ".join(label(records[i]) for i in m["into"]), records_b="; ".join(label(records[i]) for i in m["records"])))

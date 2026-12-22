@@ -225,6 +225,19 @@ class Cluster:
         self.national = r.pool == "IND" and not r.domestic
         self.strength = r.wins if r.domestic else None  # best domestic run, None for national-team records only
 
+    def absorb(self, b):
+        a = self
+        a.records += b.records
+        a.events |= b.events
+        a.spans += b.spans
+        a.keys |= b.keys
+        born = max(a.born[0], b.born[0]), min(a.born[1], b.born[1])
+        a.born = born if born[0] <= born[1] else a.born
+        a.dob, a.teams = a.dob or b.dob, a.teams | b.teams
+        a.timeline += b.timeline
+        a.national = a.national or b.national
+        a.strength = max((x for x in (a.strength, b.strength) if x is not None), default=None)
+
 
 # Weight change between events, measured on boxers known by full name and team (3,300 adult, 820 youth, 690 junior pairs).
 # Kilos up at once, kilos up per year, usual growth per year. About 99 in 100 real boxers stay inside.
@@ -308,12 +321,15 @@ def context(a: Cluster, b: Cluster) -> float:
     return score + (0.5 if gap[0] <= 400 else 0) + 4 * cluster_confidence(a, b)
 
 
+UNCONFIRMED = "kept apart for now, not confirmed as the same boxer"
 AMBIGUOUS = "several different boxers fit this name equally well"
 TEAM_MARGIN = 0.5  # how much better than a team-mate a match must be
 
 
-def link(records):
-    """Agglomerate records into boxers. Returns clusters, the merge log and the pairs held apart."""
+def link(records, apart=()):
+    """Agglomerate records into boxers. Returns clusters, the merge log and the pairs held apart.
+
+    apart: (record ids, record ids) pairs that must not end up in one boxer."""
     clusters = {r.rid: Cluster(r) for r in records}
     by_token = collections.defaultdict(set)
     for r in records:
@@ -344,16 +360,7 @@ def link(records):
         blocked.pop((x, y), None)
         merges.append(dict(kept=x, merged=y, name_confidence=round(conf, 2), share_against_rivals=round(share, 2), support=round(support, 1),
                            evidence=evidence(a, b) + note, records=[r.rid for r in b.records], into=[r.rid for r in a.records]))
-        a.records += b.records
-        a.events |= b.events
-        a.spans += b.spans
-        a.keys |= b.keys
-        born = max(a.born[0], b.born[0]), min(a.born[1], b.born[1])
-        a.born = born if born[0] <= born[1] else a.born
-        a.dob, a.teams = a.dob or b.dob, a.teams | b.teams
-        a.timeline += b.timeline
-        a.national = a.national or b.national
-        a.strength = max((x for x in (a.strength, b.strength) if x is not None), default=None)
+        a.absorb(b)
         a.version += b.version + 1
         del clusters[y]
         near[x] |= near.pop(y, set())
@@ -417,6 +424,29 @@ def link(records):
             break
         support, x, y, conf, share = best
         join(x, y, conf, share, support, "; settled by the shared team")
+    # Last, so that nothing else moves: take the listed matches apart again. Records that joined later go to the closer side.
+    for one, other in apart:
+        home = {r.rid: x for x, c in clusters.items() for r in c.records}
+        for x in {home[r] for r in one} & {home[r] for r in other}:
+            sides = []
+            for seeds in (one, other):
+                inside = [r for r in clusters[x].records if r.rid in seeds]
+                side = Cluster(inside[0])
+                for r in inside[1:]:
+                    side.absorb(Cluster(r))
+                sides.append(side)
+            rest = [r for r in clusters[x].records if r.rid not in {*one, *other}]
+            for r in sorted(rest, key=lambda r: -max(context(s, Cluster(r)) for s in sides)):
+                single = Cluster(r)
+                max(sides, key=lambda s: (not contradiction(s, single), context(s, single))).absorb(single)
+            del clusters[x]
+            for side in sides:
+                clusters[min(r.rid for r in side.records)] = side
+        home = {r.rid: x for x, c in clusters.items() for r in c.records}
+        for x in {home[r] for r in one}:
+            for y in {home[r] for r in other}:
+                blocked[x, y] = UNCONFIRMED
+                blocked.pop((y, x), None)
     return clusters, merges, {k: v for k, v in blocked.items() if k[0] in clusters and k[1] in clusters}
 
 
