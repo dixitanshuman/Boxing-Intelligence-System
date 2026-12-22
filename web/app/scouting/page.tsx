@@ -9,7 +9,6 @@ import { inLA28 } from "@/lib/la28";
 
 export const metadata: Metadata = { title: "Scouting" };
 
-const YOUNG = AGE_GROUPS.slice(1);
 const VIEWS = { all: "true", abroad: "intl_bouts = 0", climbing: "gain >= 100", finishers: "wins >= 5 AND stoppage_wins >= 0.4 * wins" };
 type View = keyof typeof VIEWS;
 
@@ -34,29 +33,29 @@ const PROSPECTS = `
 
 export default async function Scouting({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
-  const age = pick(p.age, YOUNG, "Youth U19");
+  const age = pick(p.age, AGE_GROUPS, "Youth U19");
   const gender = pick(p.gender, ["All", "F", "M"], "All");
   const view = pick(p.view, Object.keys(VIEWS) as View[], "all");
   const [rows, classes] = await Promise.all([
     query<Prospect>(`${PROSPECTS} SELECT *, count(*) OVER () AS total FROM scored WHERE age_group = $2 AND ($3 = 'All' OR gender = $3) AND ${VIEWS[view]}
-      ORDER BY score DESC, rating DESC, athlete_id LIMIT 53`, [YOUNG, age, gender]),
+      ORDER BY score DESC, rating DESC, athlete_id LIMIT 53`, [AGE_GROUPS, age, gender]),
     query<Prospect & { n: number }>(`${PROSPECTS} SELECT DISTINCT ON (gender, plus, kg) *, count(*) OVER (PARTITION BY gender, weight_class) AS n
       FROM (SELECT *, weight_class LIKE '%+%' AS plus, substring(weight_class FROM '[0-9.]+')::numeric AS kg FROM scored) x
-      WHERE age_group = $2 AND ($3 = 'All' OR gender = $3) ORDER BY gender, plus, kg, score DESC, rating DESC`, [YOUNG, age, gender]),
+      WHERE age_group = $2 AND ($3 = 'All' OR gender = $3) ORDER BY gender, plus, kg, score DESC, rating DESC`, [AGE_GROUPS, age, gender]),
   ]);
   const top = rows.slice(0, 3);
   const rest = rows.slice(3);
 
   return (
     <Shell>
-      <div className="head"><h1>Scouting</h1><p className="lede">Young Indian boxers ranked against others of the same age group and gender, on who they have beaten and what they have won. A shortlist to go and watch, not a verdict.</p></div>
+      <div className="head"><h1>Scouting</h1><p className="lede">Indian boxers from under-15 to elite, ranked against others of the same age group and gender, on who they have beaten and what they have won. A shortlist to go and watch, not a verdict.</p></div>
       <Filters>
-        <Select name="age" label="Latest age group" value={age} options={[...YOUNG].reverse().map((a) => [a, a])} />
+        <Select name="age" label="Latest age group" value={age} options={[...AGE_GROUPS].reverse().map((a) => [a, a])} />
         <Select name="gender" label="Boxers" value={gender} options={[["All", "Women and men"], ["F", "Women"], ["M", "Men"]]} />
         <Select name="view" label="Show" value={view} options={[["all", "All prospects"], ["abroad", "Not yet tested abroad"], ["climbing", "Climbing fast"], ["finishers", "Finishers"]]} />
       </Filters>
       <p className="note" style={{ marginBottom: "1.2rem" }}>{{
-        all: "Everyone with at least two rated bouts who boxed in the last 24 months on file. The latest youth, junior and sub-junior nationals we hold are from May to August 2025, so check who has moved up since.",
+        all: `Everyone with at least two rated bouts who boxed in the last 24 months on file. ${age === "Elite" ? "Many at the top are already in the India team; choose Not yet tested abroad to find new names." : "The latest youth, junior and sub-junior nationals we hold are from May to August 2025, so check who has moved up since."}`,
         abroad: "Strong at home with no counted international bout yet. Selection hides these boxers, so start here for new names.",
         climbing: "Strength rating up by 100 or more in 12 months. For boxers with few bouts, some of that is noise.",
         finishers: "At least five wins, with 40% or more inside the distance.",
@@ -94,11 +93,11 @@ export default async function Scouting({ searchParams }: { searchParams: Promise
             <p><strong>Score, 0 to 100:</strong> the average of two standings among active boxers of the same age group and gender, one for strength rating and one for finish points.</p>
             <p><strong>Strength rating:</strong> goes up more for beating a strong boxer than a weak one. Since January 2025 it has picked the winner of 68% of bouts in advance.</p>
             <p><strong>Finish points:</strong> international gold 6, silver 5, bronze 4; national gold 4, silver 3, bronze 2; quarter-final 1. These weights are provisional.</p>
-            <p><strong>What it can&apos;t see:</strong> age within the group, growth, technique, training or injury. Birth dates are known for only about 50 Indian boxers, so an older, more mature boxer can look like a talent. Anyone whose latest event was elite is not listed.</p>
+            <p><strong>What it can&apos;t see:</strong> age within the group, growth, technique, training or injury. Birth dates are known for only about 50 Indian boxers, so an older, more mature boxer can look like a talent.</p>
           </div>
-          <div className="panel scroll"><h3>Tested on the past</h3><p>Share who later won an international medal.</p>
+          <div className="panel scroll"><h3>Tested on the past</h3><p>Share of {age === "Elite" ? "elite" : "under-15 to under-23"} boxers who later won an international medal.</p>
             <table><thead><tr><th>Lists drawn up in</th><th className="n">Top 10 lists</th><th className="n">Everyone else</th></tr></thead>
-              <tbody>{BACKTEST.map(([when, hit, of, others, pool]) => <tr key={when}><td>{when}</td><td className="n">{pct(hit, of)} <span className="muted">{hit} of {of}</span></td><td className="n">{((100 * others) / pool).toFixed(1)}% <span className="muted">{others} of {pool}</span></td></tr>)}</tbody></table>
+              <tbody>{BACKTEST[age === "Elite" ? "elite" : "young"].map(([when, hit, of, others, pool]) => <tr key={when}><td>{when}</td><td className="n">{pct(hit, of)} <span className="muted">{hit} of {of}</span></td><td className="n">{((100 * others) / pool).toFixed(1)}% <span className="muted">{others} of {pool}</span></td></tr>)}</tbody></table>
             <p className="note" style={{ marginTop: ".8rem" }}>Each list used only results from before its date. Recent lists have had less time to win medals. Boxers must be selected to win abroad, and selectors look at the same results, so part of this link is selection.</p></div>
         </div></section>
     </Shell>
@@ -106,9 +105,10 @@ export default async function Scouting({ searchParams }: { searchParams: Promise
 }
 
 // From analysis/backtest_scouting.py on the December 2026 data. Run it again after a reload.
-const BACKTEST: [string, number, number, number, number][] = [
-  ["January 2024", 22, 40, 17, 503], ["July 2024", 38, 80, 28, 754], ["January 2025", 29, 80, 17, 774], ["July 2025", 19, 67, 23, 954], ["January 2026", 10, 68, 16, 1124],
-];
+const BACKTEST: Record<"young" | "elite", [string, number, number, number, number][]> = {
+  young: [["January 2024", 22, 40, 17, 503], ["July 2024", 38, 80, 28, 754], ["January 2025", 29, 80, 17, 774], ["July 2025", 19, 67, 23, 954], ["January 2026", 10, 68, 16, 1124]],
+  elite: [["January 2024", 11, 20, 38, 609], ["July 2024", 10, 20, 19, 602], ["January 2025", 10, 20, 19, 543], ["July 2025", 15, 20, 23, 657], ["January 2026", 14, 20, 22, 625]],
+};
 
 const Tags = ({ b }: { b: Prospect }) => <span className="tags">
   {inLA28(b.gender, b.weight_class, b.age_group) && <LA28Mark />}

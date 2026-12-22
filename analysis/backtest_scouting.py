@@ -58,21 +58,22 @@ def main() -> None:
           f"{sum(f[1] for f in known) / len(known):.1%} of {len(known)} where both had 3 or more bouts")
 
     corners = pd.concat([bouts.assign(athlete_id=bouts[f"{side}_athlete_id"]) for side in ("red", "blue")]).sort_values("on_date", kind="stable")
-    for cut in CUTS:
-        rating, seen, _ = rate(bouts, cut)
-        window_start = f"{int(cut[:4]) - 2}{cut[4:]}"
-        pool = corners[(corners.on_date < cut) & corners.athlete_id.isin(indian)].groupby("athlete_id").agg(
-            age=("age_group", "last"), gender=("gender", "last"), last=("on_date", "last"))
-        pool = pool[(pool["last"] >= window_start) & pool.age.isin(AGES[:4]) & (pool.index.map(seen) >= 2)]
-        pool["rating"] = [rating[i] for i in pool.index]
-        pool["points"] = places[places.month < cut].groupby("athlete_id").points.sum().reindex(pool.index).fillna(0)
-        groups = pool.groupby(["age", "gender"])
-        pool["score"] = 50 * (groups.rating.rank(pct=True, method="max") + groups.points.rank(pct=True, method="max"))
-        later = set(places[(places.month >= cut) & (places.scope == "international") & (places.place <= 3)].athlete_id)
-        pool["medal"] = [i in later for i in pool.index]
-        listed = pool.groupby(["age", "gender"]).score.rank(ascending=False, method="first") <= 10
-        top, rest = pool[listed], pool[~listed]
-        print(f"{cut}: top-10 lists {top.medal.sum()} of {len(top)} ({top.medal.mean():.0%}); everyone else {rest.medal.sum()} of {len(rest)} ({rest.medal.mean():.1%})")
+    for name, ages in (("under-15 to under-23", AGES[:4]), ("elite", AGES[4:])):
+        for cut in CUTS:
+            rating, seen, _ = rate(bouts, cut)
+            window_start = f"{int(cut[:4]) - 2}{cut[4:]}"
+            pool = corners[(corners.on_date < cut) & corners.athlete_id.isin(indian)].groupby("athlete_id").agg(
+                age=("age_group", "last"), gender=("gender", "last"), last=("on_date", "last"))
+            pool = pool[(pool["last"] >= window_start) & pool.age.isin(ages) & (pool.index.map(seen) >= 2)]
+            pool["rating"] = [rating[i] for i in pool.index]
+            pool["points"] = places[places.month < cut].groupby("athlete_id").points.sum().reindex(pool.index).fillna(0)
+            groups = pool.groupby(["age", "gender"])
+            pool["score"] = 50 * (groups.rating.rank(pct=True, method="max") + groups.points.rank(pct=True, method="max"))
+            later = set(places[(places.month >= cut) & (places.scope == "international") & (places.place <= 3)].athlete_id)
+            pool["medal"] = [i in later for i in pool.index]
+            listed = pool.groupby(["age", "gender"]).score.rank(ascending=False, method="first") <= 10
+            top, rest = pool[listed], pool[~listed]
+            print(f"{name} {cut}: top-10 lists {top.medal.sum()} of {len(top)} ({top.medal.mean():.0%}); everyone else {rest.medal.sum()} of {len(rest)} ({rest.medal.mean():.1%})")
 
 
 if __name__ == "__main__":

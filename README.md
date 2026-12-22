@@ -69,7 +69,7 @@ Every page needs the site password. The website's role cannot read dates of birt
 
 ## Scouting
 
-The scouting page ranks Indian boxers whose latest event was under-23 or younger, who boxed in the last 24 months on file and have at least two rated bouts.
+The scouting page ranks Indian boxers in every age group, elite included, who boxed in the last 24 months on file and have at least two rated bouts.
 
 - **Strength rating:** an Elo rating over counted bouts in date order, in `supabase/migrations/*_ratings.sql`. It refreshes after each load. Bouts since January 2025: it picks the winner in 68%.
 - **Finish points:** international gold 6, silver 5, bronze 4, quarter-final 1; national gold 4, silver 3, bronze 2, quarter-final 1. These weights are provisional.
