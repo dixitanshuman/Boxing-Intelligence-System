@@ -1,0 +1,34 @@
+# Boxing results cleaning
+
+Turns the raw Indian boxing results database and its result books (PDF) into checked tables. The source folder is only read, never changed.
+
+```
+pip install -r requirements.txt          # also needs pdftotext (poppler)
+python -m cleaning.run      --source "<Boxing Data>" --out cleaned --cache sheet-text
+python -m cleaning.validate --data cleaned --source "<Boxing Data>" --cache sheet-text
+python -m cleaning.scoring  --workbook "Boxing Scoring Index.xlsx" --data cleaned
+python -m cleaning.workbook --data cleaned --out boxing_results_cleaned.xlsx
+python -m pytest -q
+```
+
+## Tables
+
+| File | One row per |
+|---|---|
+| competitions, bouts, athletes, placings | event, bout, boxer, and boxer's finish at an event |
+| athlete_aliases | spelling of a boxer's name at an event |
+| athlete_id_map | old athlete id and the id it has now (`split` = 1 when an old id held more than one boxer) |
+| athlete_merges, athletes_kept_apart | records joined, and matching names not joined, with the reason |
+| change_log | changed value: old, new, why |
+| data_quality_issues | point the result books leave open |
+| scoring_workbook_links | row of the scoring workbook, with the cleaned boxer id and finish |
+
+## Rules
+
+- **Same boxer:** two records are joined when their names match with more than 50% confidence. They stay apart when something rules it out:
+  both at one event, birth years or age groups that cannot fit, weights too far apart, or several boxers who fit equally well.
+- **How sure is a boxer?** See `identity_basis` in athletes. "one-word name, different teams" is the weakest.
+- **Finish:** the official medal list comes first, then the official standings, then the bracket. `source` in placings says which.
+- **Rounds** are worked back from the final. They stay empty for round-robin groups, Olympic qualifiers, and books with missing days.
+- **Finals marked `official medal table`** in `verification` have a winner and score but no judges' cards, because the book has none.
+- `pipeline/` is the original parser. The cleaning step reuses its weight-class reader.
