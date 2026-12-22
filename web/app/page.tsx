@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { RingScene } from "@/components/ring";
 import { Shell } from "@/components/shell";
-import { Boxer, Medals, WinBars } from "@/components/ui";
+import { Boxer, LA28Mark, Medals, WinBars } from "@/components/ui";
 import { query } from "@/lib/db";
 import { eventName, month, num, pct } from "@/lib/format";
+import { inLA28 } from "@/lib/la28";
 
 export default async function Home() {
   const [[total], [medals], [size], events, leaders, classes] = await Promise.all([
@@ -74,13 +75,13 @@ export default async function Home() {
       </section>
 
       <section className="section">
-        <header><h2>Win rate by weight class</h2><p>Elite boxers at international events since January 2025, when the current weight classes came in. The notch marks 50%. Paler bars rest on fewer than 10 bouts.</p></header>
+        <header><h2>Win rate by weight class</h2><p>Elite boxers at international events since January 2025, when the current weight classes came in. The notch marks 50%. Paler bars rest on fewer than 10 bouts. Classes marked LA28 are at the next Olympics.</p></header>
         <div className="two">
           {(["F", "M"] as const).map((g) => (
             <div className="panel" key={g}><h3>{g === "F" ? "Women" : "Men"}</h3>
-              <WinBars rows={classes.filter((c) => c.gender === g).map((c) => ({ key: c.weight_class, name: c.weight_class, wins: c.wins, bouts: c.bouts }))} /></div>))}
+              <WinBars label="118px" rows={classes.filter((c) => c.gender === g).map((c) => ({ key: c.weight_class, name: c.weight_class, wins: c.wins, bouts: c.bouts, la28: inLA28(g, c.weight_class, "Elite") }))} /></div>))}
         </div>
-        <Link className="more" href="/india">India&apos;s record in detail</Link>
+        <Link className="more" href="/la28">Road to LA 2028</Link> <Link className="more" href="/india">India&apos;s record in detail</Link>
       </section>
 
       <section className="section">
@@ -89,7 +90,7 @@ export default async function Home() {
           <thead><tr><th>Boxer</th><th className="hide-s">Weight</th><th>Elite medals</th><th className="n">International win rate</th></tr></thead>
           <tbody>{leaders.map((a) => (
             <tr key={a.athlete_id}><td><Boxer id={a.athlete_id} name={a.display_name} /><span className="sub">{a.gender === "F" ? "Women" : "Men"}</span></td>
-              <td className="hide-s">{a.weight_class}</td><td><Medals g={a.g} s={a.s} b={a.b} /></td>
+              <td className="hide-s nowrap">{a.weight_class}{inLA28(a.gender, a.weight_class, "Elite") && <LA28Mark />}</td><td><Medals g={a.g} s={a.s} b={a.b} /></td>
               <td className="n">{pct(a.intl_wins, a.intl_bouts)} <span className="muted">of {a.intl_bouts}</span></td></tr>))}</tbody>
         </table></div>
         <Link className="more" href="/boxers">Search all boxers</Link>

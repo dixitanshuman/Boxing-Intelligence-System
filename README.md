@@ -63,6 +63,10 @@ Every page needs the site password. The website's role cannot read dates of birt
 
 **Run it locally:** `cd web && npm ci && npm run dev`, with the three variables set. Checks: `npm run typecheck && npm test && npm run build`.
 
+## LA 2028 classes
+
+`web/lib/la28.ts` holds the 14 Olympic classes, places and qualifier dates from the [qualification system](https://stillmed.olympics.com/media/Documents/Olympic-Games/LA28/BOX-LA28-Qualification-System.pdf) of 6 November 2026. Update it if a newer version is published.
+
 ## Scouting
 
 The scouting page ranks Indian boxers whose latest event was under-23 or younger, who boxed in the last 24 months on file and have at least two rated bouts.

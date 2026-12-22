@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Shell } from "@/components/shell";
-import { Boxer, BoutTable, Medals, Result, classKey, type Corner } from "@/components/ui";
+import { Boxer, BoutTable, LA28Mark, Medals, Result, classKey, type Corner } from "@/components/ui";
 import { query } from "@/lib/db";
 import { STOPPAGES, eventName, id, month, pct, personName, score, teamName, type Params } from "@/lib/format";
+import { inLA28 } from "@/lib/la28";
 
 interface Profile {
   athlete_id: number; display_name: string; gender: string; nation: string | null; is_indian: boolean; home_team: string | null; teams: string | null; n_events: number;
@@ -46,7 +47,7 @@ export default async function BoxerPage({ params }: Props) {
   return (
     <Shell>
       <div className="head"><h1>{personName(boxer.display_name)}</h1>
-        <p className="lede">{[boxer.gender === "F" ? "Women" : "Men", boxer.weight_class, boxer.age_group, boxer.is_indian ? teamName(boxer.home_team) || "India" : teamName(boxer.nation, "international")].filter(Boolean).join(", ")}</p></div>
+        <p className="lede">{[boxer.gender === "F" ? "Women" : "Men", boxer.weight_class, boxer.age_group, boxer.is_indian ? teamName(boxer.home_team) || "India" : teamName(boxer.nation, "international")].filter(Boolean).join(", ")}{inLA28(boxer.gender, boxer.weight_class, boxer.age_group) && <LA28Mark />}</p></div>
       {boxer.identity_status === "unsure" && <div className="alert"><p><strong>Identity not confirmed.</strong> This may be the same person as another record, so the two are kept apart and either record may be incomplete.</p>
         {others.length > 0 && <ul>{others.map((o) => <li key={o.athlete_id}><Boxer id={o.athlete_id} name={o.display_name} />, {[o.weight_class, o.is_indian ? teamName(o.home_team) || "India" : teamName(o.nation, "international")].filter(Boolean).join(", ")}</li>)}</ul>}</div>}
       <dl className="stats panel">

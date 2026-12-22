@@ -7,6 +7,7 @@ import { Boxer, Medals, classKey } from "@/components/ui";
 import { bracket, size, type Node } from "@/lib/bracket";
 import { query } from "@/lib/db";
 import { AGE_GROUPS, METHODS, ROUND_NAMES, STOPPAGES, day, eventName, id, month, num, one, personName, score, teamName, type Params } from "@/lib/format";
+import { inLA28 } from "@/lib/la28";
 
 interface Event { competition_id: number; name: string; scope: "national" | "international"; age_level: string; gender: string; month: string; date_from: string | null; date_to: string | null; coverage: string; bouts_loaded: number; india_bouts: number; source_url: string | null }
 interface Bout { bout_id: number; bout_no: string | null; bout_date: string | null; round: string | null; gender: string; age_group: string; weight_class: string; red_athlete_id: number | null; red_name: string | null; red_team: string | null; blue_athlete_id: number | null; blue_name: string | null; blue_team: string | null; winner: string | null; method: string | null; score_red: number | null; score_blue: number | null; stop_round: number | null; verification: string }
@@ -45,7 +46,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const tree = event.coverage === "complete" ? bracket(bouts) : null;
   const outside = tree ? bouts.length - size(tree) : 0;
   const mixed = new Set(classes.map((c) => c.age_group)).size > 1;
-  const label = (c: { gender: string; age_group: string; weight_class: string }) => `${c.gender === "F" ? "Women" : "Men"} ${c.weight_class}${mixed ? `, ${c.age_group}` : ""}`;
+  const label = (c: { gender: string; age_group: string; weight_class: string }) => `${c.gender === "F" ? "Women" : "Men"} ${c.weight_class}${mixed ? `, ${c.age_group}` : ""}${inLA28(c.gender, c.weight_class, c.age_group) ? ", LA28 class" : ""}`;
   const mine = chosen ? medals.filter((m) => classKey(m) === classKey(chosen)) : [];
   const source = event.source_url && /^https?:\/\//.test(event.source_url) ? event.source_url : null;
 

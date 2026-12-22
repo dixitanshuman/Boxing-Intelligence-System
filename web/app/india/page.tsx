@@ -4,6 +4,7 @@ import { Shell } from "@/components/shell";
 import { Split, WinBars } from "@/components/ui";
 import { query } from "@/lib/db";
 import { AGE_GROUPS, ROUND_NAMES, num, pct, pick, teamName, type Params } from "@/lib/format";
+import { inLA28 } from "@/lib/la28";
 
 export const metadata: Metadata = { title: "India’s record" };
 
@@ -53,7 +54,7 @@ export default async function India({ searchParams }: { searchParams: Promise<Pa
         </dl>
         <section className="section"><header><h2>By weight class</h2><p>The notch marks 50%. Paler bars rest on fewer than 10 bouts.</p></header>
           <div className="two">{(["F", "M"] as const).filter((g) => classes.some((c) => c.gender === g)).map((g) => (
-            <div className="panel" key={g}><h3>{g === "F" ? "Women" : "Men"}</h3><WinBars rows={classes.filter((c) => c.gender === g).map((c) => ({ ...c, key: c.weight_class, name: c.weight_class }))} /></div>))}</div></section>
+            <div className="panel" key={g}><h3>{g === "F" ? "Women" : "Men"}</h3><WinBars label="118px" rows={classes.filter((c) => c.gender === g).map((c) => ({ ...c, key: c.weight_class, name: c.weight_class, la28: inLA28(g, c.weight_class, age) }))} /></div>))}</div></section>
         <section className="section"><header><h2>How bouts are decided</h2><p>Unanimous means the losing boxer got no judge&apos;s vote. A split loss is the closest to being turned around.</p></header>
           <div className="two"><div className="panel"><h3>{won} wins</h3><Split name="How wins were decided" parts={parts("W")} /></div>
             <div className="panel"><h3>{bouts - won} losses</h3><Split name="How losses were decided" parts={parts("L")} /></div></div></section>

@@ -11,13 +11,15 @@ export function Medals({ g, s, b }: { g: number; s: number; b: number }) {
   );
 }
 
+export const LA28Mark = () => <> <span className="la28" title="Weight class at the LA 2028 Olympics">LA28</span></>;
+
 /** Win share with the 50% line cut into the track. Bars on few bouts are paler. */
-export function WinBars({ rows, label, fewUnder = 10 }: { rows: { key: string; name: string; wins: number; bouts: number }[]; label?: string; fewUnder?: number }) {
+export function WinBars({ rows, label, fewUnder = 10 }: { rows: { key: string; name: string; wins: number; bouts: number; la28?: boolean }[]; label?: string; fewUnder?: number }) {
   return (
     <div className="bars" style={label ? { ["--label" as string]: label, ["--label-s" as string]: "104px" } : undefined}>
       {rows.map((r) => (
         <div key={r.key} className={`bar${r.bouts < fewUnder ? " few" : ""}`} tabIndex={0} data-tip={`${r.name}: won ${r.wins}, lost ${r.bouts - r.wins}`}>
-          <span>{r.name}</span>
+          <span>{r.name}{r.la28 && <LA28Mark />}</span>
           <span className="track"><span className="fill" style={{ width: `${(100 * r.wins) / Math.max(1, r.bouts)}%`, display: "block" }}><Glove /></span></span>
           <span className="val">{pct(r.wins, r.bouts)}<small>of {r.bouts}</small></span>
         </div>

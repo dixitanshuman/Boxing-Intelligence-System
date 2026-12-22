@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Filters, Select } from "@/components/filters";
 import { Glove } from "@/components/ring";
 import { Shell } from "@/components/shell";
-import { Boxer } from "@/components/ui";
+import { Boxer, LA28Mark } from "@/components/ui";
 import { query } from "@/lib/db";
 import { AGE_GROUPS, month, num, pct, pick, teamName, type Params } from "@/lib/format";
+import { inLA28 } from "@/lib/la28";
 
 export const metadata: Metadata = { title: "Scouting" };
 
@@ -85,7 +86,7 @@ export default async function Scouting({ searchParams }: { searchParams: Promise
       <section className="section"><header><h2>Depth by weight class</h2><p>The highest-scoring {age} boxer in each class and how many active boxers we hold in that class.</p></header>
         <div className="two">{(["F", "M"] as const).filter((g) => classes.some((c) => c.gender === g)).map((g) => <div className="panel" key={g}><h3>{g === "F" ? "Women" : "Men"}</h3><table>
           <thead><tr><th>Class</th><th>Top prospect</th><th className="n">Score</th><th className="n">Boxers</th></tr></thead>
-          <tbody>{classes.filter((c) => c.gender === g).map((c) => <tr key={c.weight_class}><td className="nowrap">{c.weight_class}</td><td><Boxer id={c.athlete_id} name={c.display_name} /><span className="sub">{teamName(c.home_team)}</span></td><td className="n">{Math.round(c.score)}</td><td className="n">{c.n}</td></tr>)}</tbody></table></div>)}</div></section>
+          <tbody>{classes.filter((c) => c.gender === g).map((c) => <tr key={c.weight_class}><td className="nowrap">{c.weight_class}{inLA28(g, c.weight_class, age) && <LA28Mark />}</td><td><Boxer id={c.athlete_id} name={c.display_name} /><span className="sub">{teamName(c.home_team)}</span></td><td className="n">{Math.round(c.score)}</td><td className="n">{c.n}</td></tr>)}</tbody></table></div>)}</div></section>
 
       <section className="section"><header><h2>How the score works</h2></header>
         <div className="two">
@@ -110,6 +111,7 @@ const BACKTEST: [string, number, number, number, number][] = [
 ];
 
 const Tags = ({ b }: { b: Prospect }) => <span className="tags">
+  {inLA28(b.gender, b.weight_class, b.age_group) && <LA28Mark />}
   {b.identity_status === "unsure" && <span className="tag">identity unsure</span>}
   {b.rated_bouts < 5 && <span className="tag">few bouts</span>}
   {b.intl_bouts === 0 && <span className="tag">untested abroad</span>}

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Filters, Select } from "@/components/filters";
 import { Shell } from "@/components/shell";
-import { Boxer, Medals } from "@/components/ui";
+import { Boxer, LA28Mark, Medals } from "@/components/ui";
 import { query } from "@/lib/db";
 import { AGE_GROUPS, id, num, one, pct, pick, teamName, type Params } from "@/lib/format";
+import { LA28, inLA28 } from "@/lib/la28";
 import { nameFilter } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Boxers" };
@@ -26,13 +27,13 @@ export default async function Boxers({ searchParams }: { searchParams: Promise<P
   const sort = pick(p.sort, Object.keys(SORTS) as (keyof typeof SORTS)[], "international");
   const page = Math.max(1, Math.min(id(p.page) ?? 1, 1000));
 
-  const name = nameFilter(q, 7);
-  const where = `a.is_indian = $1 AND ($2 = '' OR a.gender = $2) AND ($3 = '' OR s.age_group = $3) AND ($4 = '' OR s.weight_class = $4)${name ? ` AND ${name.sql}` : q ? " AND false" : ""}`;
+  const name = nameFilter(q, 8);
+  const where = `a.is_indian = $1 AND ($2 = '' OR a.gender = $2) AND ($3 = '' OR s.age_group = $3) AND ($4 = '' OR s.weight_class = $4 OR ($4 = 'la28' AND a.gender || '|' || s.weight_class = ANY($7) AND s.age_group IN ('Elite', 'U22/U23', 'Youth U19')))${name ? ` AND ${name.sql}` : q ? " AND false" : ""}`;
   const [rows, weights] = await Promise.all([
     query<{ athlete_id: number; display_name: string; gender: string; home_team: string | null; nation: string | null; identity_status: string | null; total: number; weight_class: string | null; age_group: string | null; bouts: number; wins: number; intl_bouts: number; intl_gold: number; intl_silver: number; intl_bronze: number; nat_gold: number; nat_silver: number; nat_bronze: number }>(
       `SELECT a.athlete_id, a.display_name, a.gender, a.home_team, a.nation, a.identity_status, s.*, count(*) OVER () AS total
        FROM boxing.athletes a JOIN boxing.athlete_summary s USING (athlete_id) WHERE ${where} ORDER BY ${SORTS[sort]}, a.athlete_id LIMIT $5 OFFSET $6`,
-      [from === "india", gender, age, weight, PAGE, (page - 1) * PAGE, ...(name?.values ?? [])]),
+      [from === "india", gender, age, weight, PAGE, (page - 1) * PAGE, LA28.map((c) => `${c.gender}|${c.weight}`), ...(name?.values ?? [])]),
     query<{ weight_class: string }>(`SELECT weight_class FROM boxing.bouts GROUP BY 1 ORDER BY bool_or(is_plus), min(weight_kg)`),
   ]);
   const total = rows[0]?.total ?? 0;
@@ -46,7 +47,7 @@ export default async function Boxers({ searchParams }: { searchParams: Promise<P
         <Select name="from" label="From" value={from} options={[["india", "India"], ["others", "Other countries"]]} />
         <Select name="gender" label="Gender" value={gender} options={[["", "Women and men"], ["F", "Women"], ["M", "Men"]]} />
         <Select name="age" label="Latest age group" value={age} options={[["", "Any"], ...AGE_GROUPS.map((a) => [a, a] as [string, string])]} />
-        <Select name="weight" label="Latest weight" value={weight} options={[["", "Any"], ...weights.map((w) => [w.weight_class, w.weight_class] as [string, string])]} />
+        <Select name="weight" label="Latest weight" value={weight} options={[["", "Any"], ["la28", "LA28 classes"], ...weights.map((w) => [w.weight_class, w.weight_class] as [string, string])]} />
         <Select name="sort" label="Sort by" value={sort} options={[["international", "International medals"], ["national", "National medals"], ["bouts", "Most bouts"], ["name", "Name"]]} />
       </Filters>
       {rows.length === 0 ? <p className="empty">No boxers match. Check the spelling, or try one word of the name; result sheets often print only a first name.</p> : <>
@@ -57,7 +58,7 @@ export default async function Boxers({ searchParams }: { searchParams: Promise<P
             <tr key={r.athlete_id}>
               <td><Boxer id={r.athlete_id} name={r.display_name} /> {r.identity_status === "unsure" && <span className="tag">identity unsure</span>}
                 <span className="sub">{r.gender === "F" ? "Women" : "Men"}{", "}{from === "india" ? teamName(r.home_team) || "India" : teamName(r.nation, "international")}</span></td>
-              <td>{r.weight_class}</td><td className="nowrap">{r.age_group}</td><td className="n">{r.wins}</td><td className="n">{r.bouts - r.wins}</td><td className="n">{pct(r.wins, r.bouts)}</td>
+              <td className="nowrap">{r.weight_class}{inLA28(r.gender, r.weight_class, r.age_group) && <LA28Mark />}</td><td className="nowrap">{r.age_group}</td><td className="n">{r.wins}</td><td className="n">{r.bouts - r.wins}</td><td className="n">{pct(r.wins, r.bouts)}</td>
               <td><Medals g={r.intl_gold} s={r.intl_silver} b={r.intl_bronze} /></td>{from === "india" && <td><Medals g={r.nat_gold} s={r.nat_silver} b={r.nat_bronze} /></td>}
             </tr>))}</tbody>
         </table></div>
