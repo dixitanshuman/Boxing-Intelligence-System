@@ -105,6 +105,33 @@ def known_results(t):
         yield f"India at {prefix}: medals {medals}" + (f", {bouts} bouts, {wins} wins" if bouts else ""), [] if got == want else [got]
 
 
+def decisions_kept(t, path):
+    """Every pair a person asked to keep apart is two boxers, both marked unsure."""
+    rows = read_csv(path)
+    status = {a["athlete_id"]: a for a in t["athletes"]}
+    codes = {c["competition_id"]: c["code"] for c in t["competitions"]}
+    who = collections.defaultdict(set)
+    for a in t["athlete_aliases"]:
+        who[a["alias"], codes[a["competition_id"]]].add((a["athlete_id"], a["team"]))
+
+    def ids(records):
+        out = set()
+        for r in records.split("; "):
+            name, rest = r.rsplit(" (", 1)
+            parts = rest.rstrip(")").split(", ", 2)
+            out |= {i for i, team in who[name, parts[2]] if team in parts[0].split("/")}
+        return out
+    together, unmarked = [], []
+    for row in rows:
+        a, b = ids(row["records_a"]), ids(row["records_b"])
+        if not any(x != y and y in status[x]["may_be_same_as"].split(", ") for x in a for y in b):
+            unmarked.append(row["question"])
+        if len(a) == 1 and a == b:
+            together.append(row["question"])
+    yield f"{len(rows)} listed matches are kept as two boxers", together
+    yield "boxers in listed matches are marked unsure", unmarked
+
+
 def against_source(t, source, cache):
     raw = {b["bout_id"]: b for b in read_csv(source / "database" / "csv" / "bouts.csv")}
     now = {b["bout_id"] for b in t["bouts"]}
@@ -134,11 +161,13 @@ def against_source(t, source, cache):
     yield f"winners of {checked} finals agree with the printed medal tables", conflicts
 
 
-def run(data: Path, source: Path | None, cache: Path | None) -> int:
+def run(data: Path, source: Path | None, cache: Path | None, decisions: Path | None = None) -> int:
     t = {n: read_csv(data / f"{n}.csv") for n in TABLES}
     checks = [*structure(t), *content(t), *results(t), *known_results(t)]
     if source and cache:
         checks += against_source(t, source, cache)
+    if decisions:
+        checks += decisions_kept(t, decisions)
     for name, bad in checks:
         print(("ok    " if not bad else f"FAIL  {len(bad)}x ") + name + (f": {bad[:5]}" if bad else ""))
     failed = sum(bool(bad) for _, bad in checks)
@@ -151,5 +180,6 @@ if __name__ == "__main__":
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--source", type=Path)
     ap.add_argument("--cache", type=Path)
+    ap.add_argument("--decisions", type=Path)
     a = ap.parse_args()
-    sys.exit(1 if run(a.data, a.source, a.cache) else 0)
+    sys.exit(1 if run(a.data, a.source, a.cache, a.decisions) else 0)

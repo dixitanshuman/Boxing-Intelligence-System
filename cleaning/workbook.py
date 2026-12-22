@@ -32,7 +32,7 @@ def separate(row):
 SHEETS = [  # title, table, rows to keep, what it holds
     ("Competitions", "competitions", None, "One row per event, with dates, bout counts and how complete the brackets are"),
     ("Bouts", "bouts", lambda b: not separate(b), "Bouts of the complete events, with boxer ids, class, date, round, winner, method and judges' cards"),
-    ("Indian boxers", "athletes", lambda a: a["is_indian"] == "1", "One row per Indian boxer. identity_basis says what the match across events rests on"),
+    ("Indian boxers", "athletes", lambda a: a["is_indian"] == "1", "One row per Indian boxer. identity_basis says what the match across events rests on; identity_status and may_be_same_as mark the unsure ones"),
     ("Placings", "placings", lambda p: not separate(p), "Finish of every boxer at the complete and medals-only events; source says whether it is official or worked out from the bouts"),
     ("Partial bouts", "bouts", separate, "Bouts of the events with incomplete brackets, kept apart from the rest"),
     ("Partial placings", "placings", separate, "Known finishes at the events with incomplete brackets, kept apart from the rest"),
