@@ -25,10 +25,12 @@ python -m pytest -q
 
 ## Rules
 
+- **Partial events** have `coverage` = partial in competitions, bouts and placings, and their own sheets in the Excel file. Leave them out of totals and trends.
 - **Same boxer:** two records are joined when their names match with more than 50% confidence. They stay apart when something rules it out:
   both at one event, birth years or age groups that cannot fit, weights too far apart, or several boxers who fit equally well.
 - **How sure is a boxer?** See `identity_basis` in athletes. "one-word name, different teams" is the weakest.
 - **Finish:** the official medal list comes first, then the official standings, then the bracket. `source` in placings says which.
 - **Rounds** are worked back from the final. They stay empty for round-robin groups, Olympic qualifiers, and books with missing days.
 - **Finals marked `official medal table`** in `verification` have a winner and score but no judges' cards, because the book has none.
+- **2023 National Games (Goa)** is left out: its scan cannot be read. The 2025 Khelo India women's finals come from a published report.
 - `pipeline/` is the original parser. The cleaning step reuses its weight-class reader.

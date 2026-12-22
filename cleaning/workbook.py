@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections import Counter
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -24,17 +25,48 @@ def doubtful(m):
     return m["is_indian"] == "1" and float(m["name_confidence"]) <= 0.7
 
 
+def separate(row):
+    return row["coverage"] == "partial"
+
+
 SHEETS = [  # title, table, rows to keep, what it holds
     ("Competitions", "competitions", None, "One row per event, with dates, bout counts and how complete the brackets are"),
-    ("Bouts", "bouts", None, "Every bout, with boxer ids, class, date, round, winner, method and judges' cards"),
+    ("Bouts", "bouts", lambda b: not separate(b), "Bouts of the complete events, with boxer ids, class, date, round, winner, method and judges' cards"),
     ("Indian boxers", "athletes", lambda a: a["is_indian"] == "1", "One row per Indian boxer. identity_basis says what the match across events rests on"),
-    ("Placings", "placings", None, "Finish of every boxer at every event; source says whether it is official or worked out from the bouts"),
+    ("Placings", "placings", lambda p: not separate(p), "Finish of every boxer at the complete and medals-only events; source says whether it is official or worked out from the bouts"),
+    ("Partial bouts", "bouts", separate, "Bouts of the events with incomplete brackets, kept apart from the rest"),
+    ("Partial placings", "placings", separate, "Known finishes at the events with incomplete brackets, kept apart from the rest"),
     ("Merges to check", "athlete_merges", doubtful, "Indian records joined with 50 to 70% name confidence. These are the ones worth a look"),
     ("Kept apart", "athletes_kept_apart", lambda k: k["is_indian"] == "1", "Matching names that were not joined, and the reason"),
     ("Scoring links", "scoring_workbook_links", None, "Boxing Scoring Index rows tied to the cleaned boxers, with old and cleaned finish"),
     ("Open notes", "data_quality_issues", None, "What the sheets leave open, by event"),
     ("Change log", "change_log", None, "Every changed value: old, new and why"),
 ]
+
+
+def snapshot(data: Path) -> list[list]:
+    """Counts of what the tables hold."""
+    comps, bouts, athletes, placings = (read_csv(data / f"{n}.csv") for n in ("competitions", "bouts", "athletes", "placings"))
+    out = []
+    for level, label in (("complete", "Complete"), ("partial", "Partial (kept separate)"), ("medals only", "Medal list only")):
+        for scope in ("national", "international"):
+            ids = {c["competition_id"] for c in comps if (c["coverage"], c["scope"]) == (level, scope)}
+            out.append(["Competitions", f"{label}, {scope}", len(ids), sum(b["competition_id"] in ids for b in bouts)])
+    out.append(["Competitions", "All", len(comps), len(bouts)])
+    indian = {a["athlete_id"]: a for a in athletes if a["is_indian"] == "1"}
+    abroad = {c["competition_id"] for c in comps if c["scope"] == "international"}
+    corners = Counter(b[f"{s}_athlete_id"] for b in bouts for s in ("red", "blue"))
+    seen_abroad = {b[f"{s}_athlete_id"] for b in bouts for s in ("red", "blue") if b["competition_id"] in abroad} \
+        | {p["athlete_id"] for p in placings if p["competition_id"] in abroad}
+    medals = {p["athlete_id"] for p in placings if p["competition_id"] in abroad and int(p["place"]) <= 3}
+    events = {i: int(a["n_events"]) for i, a in indian.items()}
+    for label, n in (("All boxers", len(athletes)), ("Indian boxers", len(indian)), ("Indian men", sum(a["gender"] == "M" for a in indian.values())),
+                     ("Indian women", sum(a["gender"] == "F" for a in indian.values())), ("Indian, 1 event", sum(n == 1 for n in events.values())),
+                     ("Indian, 2 to 4 events", sum(2 <= n <= 4 for n in events.values())), ("Indian, 5 or more events", sum(n >= 5 for n in events.values())),
+                     ("Indian, 10 or more bouts", sum(corners[i] >= 10 for i in indian)), ("Indian, boxed internationally", len(seen_abroad & set(indian))),
+                     ("Indian, international medallists", len(medals & set(indian))), ("Indian, date of birth known", sum(a["date_of_birth"] != "" for a in indian.values()))):
+        out.append(["Boxers", label, n, None])
+    return out
 
 
 def main():
@@ -58,6 +90,7 @@ def main():
             ws.append(row)
         ws.auto_filter.ref = f"A1:{get_column_letter(len(head))}{len(rows) + 1}"
 
+    add("Snapshot", ["About", "Group", "Count", "Bouts"], snapshot(args.data), [16, 38, 10, 10])
     add("Contents", ["Sheet", "Rows", "What it holds"], [[t, len(r), about] for t, r, about in tables], [20, 10, 110])
     for title, rows, _ in tables:
         head = list(rows[0])

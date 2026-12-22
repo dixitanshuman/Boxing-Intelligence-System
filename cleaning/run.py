@@ -15,6 +15,7 @@ from pathlib import Path
 from cleaning import amman, bouts as repair, identity, placings, sheets
 from cleaning.common import ChangeLog, name_key, read_csv, sheet_text, weight_number, write_csv
 
+DROPPED = {"23"}  # National Games 2023 Goa: unreadable scan, left out at the owner's request
 NO_READ = {repair.AMMAN, repair.DUAL}
 
 
@@ -36,6 +37,7 @@ def clean_bouts(comps, by_event, texts, log):
         repair.fill_teams(rows, log)
         if cid not in NO_READ:
             rows = repair.drop_superseded(rows, log)
+        repair.fill_published_finals(rows, log)
         repair.flag(rows, log)
         out += rows
     for b in out:
@@ -172,7 +174,8 @@ def main():
     ap.add_argument("--cache", type=Path, default=Path("sheet-text"))
     args = ap.parse_args()
     csvs = args.source / "database" / "csv"
-    comps, old_athletes = read_csv(csvs / "competitions.csv"), read_csv(csvs / "athletes.csv")
+    comps = [c for c in read_csv(csvs / "competitions.csv") if c["competition_id"] not in DROPPED]
+    old_athletes = read_csv(csvs / "athletes.csv")
     old_bouts, old_placings = read_csv(csvs / "bouts.csv"), read_csv(csvs / "placings.csv")
     texts = {}
     for c in comps:
@@ -272,7 +275,9 @@ def main():
     for c in comps:
         cid = c["competition_id"]
         competition_facts(c, [b for b in rows if b["competition_id"] == cid], kinds[cid], any(p["competition_id"] == cid for p in placing_rows), log)
-    old_by_id = {a["athlete_id"]: a for a in old_athletes}
+    coverage = {c["competition_id"]: c["coverage"] for c in comps}
+    for row in [*rows, *placing_rows]:
+        row["coverage"] = coverage[row["competition_id"]]
     athletes, aliases = [], []
     for k, c in clusters.items():
         teams = collections.Counter()
@@ -326,7 +331,6 @@ def main():
         if b["qa_flag"]:
             issues.append(("info" if "confirmed" in b["qa_flag"] or "official standings" in b["qa_flag"] or b["qa_flag"].startswith(("no contest", "printed loser", "winner corrected", "winner taken")) else "warning",
                            b["competition_id"], f"Bout {b['bout_no']} ({b['red_name']} v {b['blue_name']}): {b['qa_flag']}"))
-    issues.append(("error", "23", "Source PDF is a low-quality scan with no readable results; another copy is needed"))
     issues.append(("warning", repair.AMMAN, "Read by OCR from a scanned book; stoppage round and time are missing for most early finishes"))
     for o in unplaced:
         issues.append(("info", o["competition_id"], f"Official list: {o['name']} ({o['team']}) place {o['place']} could not be tied to a weight class"))
@@ -339,12 +343,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     rows.sort(key=lambda b: (int(b["competition_id"]), b["bout_date"], int(b["bout_no"] or 0), int(b["bout_id"])))
     write_csv(out / "competitions.csv", comps)
-    write_csv(out / "bouts.csv", rows, [*old_bouts[0]] if "decided_by" in old_bouts[0] else [*read_csv(csvs / "bouts.csv")[0], "decided_by"])
+    write_csv(out / "bouts.csv", rows, [*read_csv(csvs / "bouts.csv")[0], "decided_by", "coverage"])
     write_csv(out / "athletes.csv", athletes)
     write_csv(out / "athlete_aliases.csv", aliases)
     write_csv(out / "placings.csv", placing_rows)
     write_csv(out / "data_quality_issues.csv", [dict(issue_id=i, severity=s, competition_id=c, message=m) for i, (s, c, m) in enumerate(issues, 1)])
-    write_csv(out / "source_documents.csv", read_csv(csvs / "source_documents.csv"))
+    write_csv(out / "source_documents.csv", [d for d in read_csv(csvs / "source_documents.csv") if d["competition_id"] not in DROPPED])
     write_csv(out / "change_log.csv", log.rows)
     write_csv(out / "athlete_merges.csv", merge_rows)
     write_csv(out / "athletes_kept_apart.csv", apart_rows)

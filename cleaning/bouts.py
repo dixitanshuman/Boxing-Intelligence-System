@@ -341,3 +341,27 @@ def flag(rows: list[dict], log: ChangeLog) -> None:
         if not r["winner"]:
             new = "no contest" if r["method"] == "NC" else "winner not printed on the sheet"
         log.set(r, "qa_flag", new, "flag re-checked")
+
+
+# Khelo India Youth Games 2025, women's finals: the book was printed before they were boxed. Results from the published report,
+# https://www.outlookindia.com/sports/others/khelo-india-youth-games-2025-samuel-zadeng-clinches-gold-in-boxing-puts-mizoram-on-medal-tally
+# It agrees with the book's standings in all seven classes where the book names a champion.
+KHELO_WOMEN_FINALS = {  # bout number: winner, method, team score of winner and loser, round of the stoppage
+    "96": ("B", "WP", None, ""), "97": ("R", "WO", None, ""), "98": ("B", "WP", None, ""), "99": ("R", "WP", (3, 2), ""),
+    "100": ("R", "WP", None, ""), "101": ("R", "WP", (3, 2), ""), "102": ("R", "WP", None, ""), "103": ("R", "WP", None, ""),
+    "104": ("R", "WP", None, ""), "105": ("B", "RSC", None, "3")}
+
+
+def fill_published_finals(rows: list[dict], log: ChangeLog) -> None:
+    for row in rows:
+        if row["competition_id"] != KHELO_WOMEN or row["bout_no"] not in KHELO_WOMEN_FINALS:
+            continue
+        winner, method, score, stop = KHELO_WOMEN_FINALS[row["bout_no"]]
+        why = "not in the book; taken from the published report of the finals"
+        log.set(row, "winner", winner, why)
+        log.set(row, "method", method, why)
+        log.set(row, "stop_round", stop, why)
+        if score:
+            log.set(row, "score_red", score[0] if winner == "R" else score[1], why)
+            log.set(row, "score_blue", score[1] if winner == "R" else score[0], why)
+        row["verification"] = "published report"
