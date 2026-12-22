@@ -35,8 +35,8 @@ export default async function India({ searchParams }: { searchParams: Promise<Pa
   const won = classes.reduce((t, c) => t + c.wins, 0);
   const n = (result: string, how: string) => methods.find((m) => m.result === result && m.how === how)?.n ?? 0;
   const parts = (result: string) => [
-    { name: "Unanimous points", n: n(result, "unanimous"), color: "#0d1733" }, { name: "Split points", n: n(result, "split"), color: "#4a5f97" },
-    { name: "Stoppage", n: n(result, "stopped"), color: "#b04a12" }, { name: "Other", n: n(result, "dsq") + n(result, "other"), color: "#69728c" }];
+    { name: "Unanimous points", n: n(result, "unanimous"), color: "c1" as const }, { name: "Split points", n: n(result, "split"), color: "c2" as const },
+    { name: "Stoppage", n: n(result, "stopped"), color: "c3" as const }, { name: "Other", n: n(result, "dsq") + n(result, "other"), color: "c4" as const }];
 
   return (
     <Shell>
@@ -70,7 +70,7 @@ export default async function India({ searchParams }: { searchParams: Promise<Pa
   );
 }
 
-const LINES = [["F", "Women", "#b04a12"], ["M", "Men", "#2158c7"]] as const;
+const LINES = [["F", "Women", "var(--women)"], ["M", "Men", "var(--men)"]] as const;
 
 /** Win rate per year for women and men, always over the whole period. */
 function Years({ rows }: { rows: { year: string; gender: string; bouts: number; wins: number }[] }) {
@@ -81,13 +81,13 @@ function Years({ rows }: { rows: { year: string; gender: string; bouts: number; 
   return (
     <figure>
       <svg className="chart" viewBox="0 0 480 240" role="img" aria-label="Win rate by year for women and men">
-        {[0, 0.25, 0.5, 0.75, 1].map((t) => <g key={t}><line x1="40" x2="460" y1={y(t)} y2={y(t)} stroke="#e3e7f0" /><text x="32" y={y(t) + 4} textAnchor="end" fontSize="12" fill="#47506a">{t * 100}%</text></g>)}
-        {years.map((v) => <text key={v} x={x(v)} y="232" textAnchor="middle" fontSize="12" fill="#47506a">{v}</text>)}
+        {[0, 0.25, 0.5, 0.75, 1].map((t) => <g key={t}><line x1="40" x2="460" y1={y(t)} y2={y(t)} stroke="var(--track)" /><text x="32" y={y(t) + 4} textAnchor="end" fontSize="12" fill="var(--ink-2)">{t * 100}%</text></g>)}
+        {years.map((v) => <text key={v} x={x(v)} y="232" textAnchor="middle" fontSize="12" fill="var(--ink-2)">{v}</text>)}
         {LINES.map(([g, name, color]) => {
           const mine = rows.filter((r) => r.gender === g);
           return <g key={g}>
             <polyline points={mine.map((r) => `${x(r.year)},${y(r.wins / r.bouts)}`).join(" ")} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
-            {mine.map((r) => <circle key={r.year} cx={x(r.year)} cy={y(r.wins / r.bouts)} r="5" fill={color} stroke="#fff" strokeWidth="2"><title>{`${name} ${r.year}: ${pct(r.wins, r.bouts)} of ${r.bouts} bouts`}</title></circle>)}
+            {mine.map((r) => <circle key={r.year} cx={x(r.year)} cy={y(r.wins / r.bouts)} r="5" fill={color} stroke="var(--surface)" strokeWidth="2"><title>{`${name} ${r.year}: ${pct(r.wins, r.bouts)} of ${r.bouts} bouts`}</title></circle>)}
           </g>;
         })}
       </svg>

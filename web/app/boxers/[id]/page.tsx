@@ -10,7 +10,7 @@ import { STOPPAGES, eventName, id, month, pct, personName, score, teamName, type
 interface Profile {
   athlete_id: number; display_name: string; gender: string; nation: string | null; is_indian: boolean; home_team: string | null; teams: string | null; n_events: number;
   identity_basis: string; identity_status: string | null; may_be_same_as: string | null; weight_class: string | null; age_group: string | null;
-  bouts: number; wins: number; intl_bouts: number; intl_wins: number; stoppage_wins: number; partial_bouts: number;
+  rating: number | null; gain: number | null; bouts: number; wins: number; intl_bouts: number; intl_wins: number; stoppage_wins: number; partial_bouts: number;
   intl_gold: number; intl_silver: number; intl_bronze: number; nat_gold: number; nat_silver: number; nat_bronze: number;
 }
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Params> };
@@ -19,8 +19,8 @@ const load = cache(async (value: string) => {
   const athlete = id(value);
   if (!athlete) return undefined;
   return (await query<Profile>(
-    `SELECT a.athlete_id, a.display_name, a.gender, a.nation, a.is_indian, a.home_team, a.teams, a.n_events, a.identity_basis, a.identity_status, a.may_be_same_as, s.*
-     FROM boxing.athletes a JOIN boxing.athlete_summary s USING (athlete_id) WHERE a.athlete_id = $1`, [athlete]))[0];
+    `SELECT a.athlete_id, a.display_name, a.gender, a.nation, a.is_indian, a.home_team, a.teams, a.n_events, a.identity_basis, a.identity_status, a.may_be_same_as, s.*, r.rating, r.rating - r.rating_year_ago AS gain
+     FROM boxing.athletes a JOIN boxing.athlete_summary s USING (athlete_id) LEFT JOIN boxing.athlete_rating r USING (athlete_id) WHERE a.athlete_id = $1`, [athlete]))[0];
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -52,6 +52,7 @@ export default async function BoxerPage({ params }: Props) {
       <dl className="stats panel">
         <div><dt>All bouts</dt><dd>{boxer.wins}–{boxer.bouts - boxer.wins}<small>{pct(boxer.wins, boxer.bouts)} won</small></dd></div>
         <div><dt>International</dt><dd>{boxer.intl_wins}–{boxer.intl_bouts - boxer.intl_wins}<small>{pct(boxer.intl_wins, boxer.intl_bouts)} won</small></dd></div>
+        {boxer.rating !== null && <div><dt>Strength rating</dt><dd>{Math.round(boxer.rating)}<small>{boxer.gain === null ? "first rated in the last 12 months" : `${boxer.gain >= 0 ? "up" : "down"} ${Math.abs(Math.round(boxer.gain))} in 12 months`}</small></dd></div>}
         <div><dt>Wins by stoppage</dt><dd>{boxer.stoppage_wins}<small>{pct(boxer.stoppage_wins, boxer.wins)} of wins</small></dd></div>
         <div><dt>Weights boxed</dt><dd>{weights.length > 1 ? `${weights.length}` : (weights[0] ?? boxer.weight_class)}<small>{weights.length > 1 ? weights.join(", then ") : ""}</small></dd></div>
         <div><dt>International medals</dt><dd><Medals g={boxer.intl_gold} s={boxer.intl_silver} b={boxer.intl_bronze} /></dd></div>

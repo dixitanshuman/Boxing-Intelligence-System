@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Glove } from "./ring";
 import { STOPPAGES, day, eventName, month, pct, personName, score, teamName, ROUND_NAMES } from "@/lib/format";
 
 export function Medals({ g, s, b }: { g: number; s: number; b: number }) {
@@ -17,7 +18,7 @@ export function WinBars({ rows, label, fewUnder = 10 }: { rows: { key: string; n
       {rows.map((r) => (
         <div key={r.key} className={`bar${r.bouts < fewUnder ? " few" : ""}`} tabIndex={0} data-tip={`${r.name}: won ${r.wins}, lost ${r.bouts - r.wins}`}>
           <span>{r.name}</span>
-          <span className="track"><span className="fill" style={{ width: `${(100 * r.wins) / Math.max(1, r.bouts)}%`, display: "block" }} /></span>
+          <span className="track"><span className="fill" style={{ width: `${(100 * r.wins) / Math.max(1, r.bouts)}%`, display: "block" }}><Glove /></span></span>
           <span className="val">{pct(r.wins, r.bouts)}<small>of {r.bouts}</small></span>
         </div>
       ))}
@@ -25,19 +26,19 @@ export function WinBars({ rows, label, fewUnder = 10 }: { rows: { key: string; n
   );
 }
 
-export function Split({ parts, name }: { name: string; parts: { name: string; n: number; color: string }[] }) {
+export function Split({ parts, name }: { name: string; parts: { name: string; n: number; color: "c1" | "c2" | "c3" | "c4" }[] }) {
   const total = parts.reduce((t, p) => t + p.n, 0);
   return (
     <figure aria-label={name}>
       <div className="split">
         {parts.filter((p) => p.n > 0).map((p) => (
-          <span key={p.name} tabIndex={0} style={{ flex: `${p.n} 0 0`, background: p.color }} data-tip={`${p.name}: ${p.n} (${pct(p.n, total)})`}>
+          <span key={p.name} tabIndex={0} className={p.color} style={{ flex: `${p.n} 0 0` }} data-tip={`${p.name}: ${p.n} (${pct(p.n, total)})`}>
             {p.n / total > 0.12 ? pct(p.n, total) : ""}
           </span>
         ))}
       </div>
       <figcaption className="legend">
-        {parts.filter((p) => p.n > 0).map((p) => <span key={p.name}><i style={{ background: p.color }} />{p.name}, {p.n}</span>)}
+        {parts.filter((p) => p.n > 0).map((p) => <span key={p.name}><i className={p.color} />{p.name}, {p.n}</span>)}
       </figcaption>
     </figure>
   );
@@ -64,7 +65,7 @@ export function BoutTable({ bouts, showEvent = true }: { bouts: Corner[]; showEv
             <tr key={b.bout_id}>
               <td><Result r={b.result} method={b.method} /></td>
               <td><Boxer id={b.opponent_id} name={b.opponent} /><span className="sub">{teamName(b.opponent_team, b.scope)}</span></td>
-              <td className="nowrap">{score(b.method, b.votes_for, b.votes_against)}
+              <td className="nowrap">{score(b.method, b.votes_for, b.votes_against)}<Judges b={b} />
                 {b.stop_round && STOPPAGES.includes(b.method ?? "") && <span className="sub">round {b.stop_round}</span>}</td>
               {showEvent && <td><Link href={`/events/${b.competition_id}?class=${encodeURIComponent(classKey(b))}`}>{eventName(b.competition)}</Link>
                 <span className="sub">{day(b.bout_date) || month(b.month)}{b.coverage === "partial" && <> <span className="tag">partial event, not counted</span></>}</span></td>}
@@ -81,3 +82,7 @@ export const classKey = (b: { gender: string; age_group: string; weight_class: s
 
 export const Boxer = ({ id, name }: { id: number | null; name: string | null }) =>
   id ? <Link href={`/boxers/${id}`}>{personName(name)}</Link> : <>{personName(name)}</>;
+
+/** One mark per judge: filled for a vote for this boxer, open for a vote against. */
+const Judges = ({ b }: { b: Corner }) => b.method !== "WP" || b.votes_for === null || b.votes_against === null ? null :
+  <span className="judges" aria-hidden>{Array.from({ length: b.votes_for + b.votes_against }, (_, i) => <i key={i} className={i < b.votes_for! ? "for" : undefined} />)}</span>;

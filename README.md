@@ -62,3 +62,13 @@ python -m pytest -q
 Every page needs the site password. The website's role cannot read dates of birth. Never commit the result tables: they name boxers under 18.
 
 **Run it locally:** `cd web && npm ci && npm run dev`, with the three variables set. Checks: `npm run typecheck && npm test && npm run build`.
+
+## Scouting
+
+The scouting page ranks Indian boxers whose latest event was under-23 or younger, who boxed in the last 24 months on file and have at least two rated bouts.
+
+- **Strength rating:** an Elo rating over counted bouts in date order, in `supabase/migrations/*_ratings.sql`. It refreshes after each load. Bouts since January 2025: it picks the winner in 68%.
+- **Finish points:** international gold 6, silver 5, bronze 4, quarter-final 1; national gold 4, silver 3, bronze 2, quarter-final 1. These weights are provisional.
+- **Score:** the average of the two percentiles within age group and gender.
+- **Evidence:** `python analysis/backtest_scouting.py --data <cleaned folder>` rebuilds past lists and counts later international medals. After a reload, run it again and update `BACKTEST` in `web/app/scouting/page.tsx`.
+- **Limits:** birth dates are mostly unknown, so maturity can look like talent. Selection for India explains part of the backtest link.

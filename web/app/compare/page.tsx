@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoxerPicker } from "@/components/boxer-picker";
+import { Glove } from "@/components/ring";
 import { Shell } from "@/components/shell";
 import { Boxer, BoutTable, Result, type Corner } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -45,7 +46,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
       {pair && <>
         <div className="card">
           <div className="corners">{[pair.a, pair.b].flatMap((s, i) => [i === 1 && <span className="vs" key="vs">v</span>,
-            <div key={s.athlete_id} className={`corner ${i ? "b" : "a"}`}><h2><Link href={`/boxers/${s.athlete_id}`} style={{ textDecoration: "none" }}>{personName(s.display_name)}</Link></h2><p>{from(s)}</p></div>])}</div>
+            <div key={s.athlete_id} className={`corner ${i ? "b" : "a"}`}><Glove /><h2><Link href={`/boxers/${s.athlete_id}`} style={{ textDecoration: "none" }}>{personName(s.display_name)}</Link></h2><p>{from(s)}</p></div>])}</div>
           <div className="tape">
             <Row name="Won and lost" a={pair.a} b={pair.b} show={(s) => `${s.wins}–${s.bouts - s.wins}`} />
             <Row name="Win rate" a={pair.a} b={pair.b} show={(s) => pct(s.wins, s.bouts)} value={(s) => s.bouts ? s.wins / s.bouts : -1} />

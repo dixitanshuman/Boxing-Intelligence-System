@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RingScene } from "@/components/ring";
 import { Shell } from "@/components/shell";
 import { Boxer, Medals, WinBars } from "@/components/ui";
 import { query } from "@/lib/db";
@@ -43,14 +44,12 @@ export default async function Home() {
         <div className="wrap">
           <h1>India in the ring, bout by bout</h1>
           <p className="lede">Every Indian result we could find at {size!.international} international and {size!.national} national events since December 2022.</p>
-          <div className="bout">
-            <div className="post r" />
-            <div className="mat">
-              <div><b>{num(total!.wins)}</b><span>won by India</span></div>
-              <div className="mid"><b>{pct(total!.wins, total!.bouts)}</b><span>of {num(total!.bouts)} contested international bouts</span></div>
-              <div><b>{num(losses)}</b><span>lost</span></div>
-            </div>
-            <div className="post b" />
+        </div>
+        <div className="stage wrap"><RingScene />
+          <div className="result">
+            <p><b>{num(total!.wins)}</b>won by India</p>
+            <p className="mid"><b>{pct(total!.wins, total!.bouts)}</b>of {num(total!.bouts)} contested international bouts</p>
+            <p><b>{num(losses)}</b>lost</p>
           </div>
         </div>
         <div className="canvas"><dl className="facts wrap">
