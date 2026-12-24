@@ -9,6 +9,7 @@ python -m cleaning.validate --data cleaned --source "<Boxing Data>" --cache shee
 python -m cleaning.scoring  --workbook "Boxing Scoring Index.xlsx" --data cleaned
 python -m cleaning.workbook --data cleaned --out boxing_results_cleaned.xlsx
 python -m cleaning.review   --data cleaned --out boxers_to_confirm.xlsx
+python -m cleaning.collect  --data cleaned --decisions identity_decisions.csv --out for-manager
 python -m pytest -q
 ```
 
