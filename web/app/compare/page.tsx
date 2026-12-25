@@ -8,7 +8,7 @@ import { Boxer, BoutTable, Result, type Corner } from "@/components/ui";
 import { query } from "@/lib/db";
 import { id, pct, personName, teamName, type Params } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Head to head" };
+export const metadata: Metadata = { title: "Compare" };
 
 interface Side { athlete_id: number; display_name: string; gender: string; nation: string | null; is_indian: boolean; home_team: string | null; weight_class: string | null; bouts: number; wins: number; intl_bouts: number; intl_wins: number; stoppage_wins: number; intl_gold: number; intl_silver: number; intl_bronze: number; clean: number; points_wins: number; stopped: number }
 
@@ -38,7 +38,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
 
   return (
     <Shell>
-      <div className="head"><h1>Head to head</h1><p className="lede">Put any two boxers in the ring: records, past meetings and shared opponents.</p></div>
+      <div className="head"><h1>Compare</h1><p className="lede">Put any two boxers in the ring: records, past meetings and shared opponents.</p></div>
       <div className="pickers">
         <BoxerPicker key={`a${a?.athlete_id}`} corner="a" label="Red corner" current={a ? personName(a.display_name) : ""} />
         <BoxerPicker key={`b${b?.athlete_id}`} corner="b" label="Blue corner" current={b ? personName(b.display_name) : ""} />

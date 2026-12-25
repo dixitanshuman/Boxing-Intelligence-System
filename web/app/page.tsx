@@ -63,7 +63,7 @@ export default async function Home() {
         </dl></div>
       </section>}>
       <section>
-        <header className="head" style={{ marginBottom: "1.2rem" }}><h2>Latest international events <Info topic="medals" /></h2></header>
+        <header className="head" style={{ marginBottom: "1.2rem" }}><h2>Latest international competitions <Info topic="medals" /></h2></header>
         <div className="scroll panel"><table>
           <thead><tr><th>Event</th><th className="hide-s">Level</th><th className="n">Won</th><th className="n">Lost</th><th>Medals</th></tr></thead>
           <tbody>{events.map((e) => (
@@ -72,7 +72,7 @@ export default async function Home() {
               <td className="hide-s">{e.age_level}</td><td className="n">{e.wins}</td><td className="n">{e.losses}</td><td><Medals g={e.g} s={e.s} b={e.b} /></td>
             </tr>))}</tbody>
         </table></div>
-        <Link className="more" href="/events?scope=international">All international events</Link>
+        <Link className="more" href="/events?scope=international">All international competitions</Link>
       </section>
 
       <section className="section">
