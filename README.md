@@ -67,9 +67,11 @@ Every page needs the site password. The website's role cannot read dates of birt
 
 `web/lib/la28.ts` holds the 14 Olympic classes, places and qualifier dates from the [qualification system](https://stillmed.olympics.com/media/Documents/Olympic-Games/LA28/BOX-LA28-Qualification-System.pdf) of 6 November 2026. Update it if a newer version is published.
 
-## Scouting
+## Talent ID and Leaderboards
 
-The scouting page ranks Indian boxers in every age group, elite included, who boxed in the last 24 months on file and have at least two rated bouts.
+`/leaderboards` ranks Indian boxers by total index points and opens each row to the competitions behind them. `/talent` (Talent ID, once called Scouting) ranks by the score below. Weight ranges, shared by both and the Boxers page, are in `web/lib/weight.ts`. Menu names follow BullsAi.
+
+The Talent ID page ranks Indian boxers in every age group, elite included, who boxed in the last 24 months on file and have at least two rated bouts.
 
 - **Strength rating:** an Elo rating over counted bouts in date order, in `supabase/migrations/*_ratings.sql`. It refreshes after each load. Bouts since January 2025: it picks the winner in 68%.
 - **Points:** VBF's Boxing Scoring Index, first-place value of the event's tier times the share for the place. The values live in `boxing.scoring_tiers`, `boxing.scoring_places` and `boxing.competition_tiers`; change them there and the site and its explanation follow. Give every new event a tier.

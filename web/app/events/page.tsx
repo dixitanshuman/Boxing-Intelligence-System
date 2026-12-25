@@ -6,7 +6,7 @@ import { Shell } from "@/components/shell";
 import { query } from "@/lib/db";
 import { eventName, month, num, pick, type Params } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Events" };
+export const metadata: Metadata = { title: "Competitions" };
 
 export default async function Events({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
@@ -17,9 +17,9 @@ export default async function Events({ searchParams }: { searchParams: Promise<P
   const years = Object.entries(Object.groupBy(rows, (r) => r.month.slice(0, 4))).sort(([a], [b]) => b.localeCompare(a));
   return (
     <Shell>
-      <div className="head"><h1>Events</h1><p className="lede">Medallists, brackets and bouts for each event. Events marked partial have gaps in the published results and stay out of every total. <Info topic="coverage" /></p></div>
+      <div className="head"><h1>Competitions</h1><p className="lede">Medallists, brackets and bouts for each competition. Those marked partial have gaps in the published results and stay out of every total. <Info topic="coverage" /></p></div>
       <Filters>
-        <Select name="scope" label="Type" value={scope} options={[["", "All events"], ["international", "International"], ["national", "National"]]} />
+        <Select name="scope" label="Type" value={scope} options={[["", "All competitions"], ["international", "International"], ["national", "National"]]} />
         <Select name="india" label="India" value={india} options={[["", "With or without India"], ["yes", "India boxed"]]} />
       </Filters>
       {years.map(([year, list]) => <section key={year} style={{ marginTop: "2rem" }}><h2 style={{ marginBottom: ".7rem" }}>{year}</h2>

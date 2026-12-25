@@ -3,22 +3,20 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Shell } from "@/components/shell";
 import { query } from "@/lib/db";
-import { day, eventName, month, num, pct } from "@/lib/format";
+import { PLACES, day, eventName, month, num, pct, points } from "@/lib/format";
 import { BACKTEST } from "@/lib/backtest";
 import { TOPICS, type Topic } from "@/lib/topics";
 
-export const metadata: Metadata = { title: "How it works" };
+export const metadata: Metadata = { title: "How we measure" };
 
 const GROUPS: [string, Topic[]][] = [
-  ["Points and scouting", ["points", "rating", "score", "tested", "views", "depth"]],
+  ["Points, Leaderboards and Talent ID", ["points", "leaderboards", "rating", "score", "tested", "views", "depth", "weights"]],
   ["Charts", ["win-rate", "decided", "rounds", "years", "opponents"]],
   ["Boxers", ["records", "bouts", "head-to-head"]],
-  ["Medals and events", ["medals", "states", "brackets"]],
+  ["Medals and competitions", ["medals", "states", "brackets"]],
   ["LA 2028", ["la28", "qualifying"]],
   ["The data", ["names", "coverage"]],
 ];
-const PLACES: Record<number, string> = { 1: "Gold", 2: "Silver", 3: "Bronze", 5: "Lost quarter-final", 9: "Lost round of 16" };
-const points = (n: number) => n.toLocaleString("en-US");
 
 export default async function HowItWorks() {
   const [tiers, shares, coverage, partial, [people], [load]] = await Promise.all([
@@ -48,6 +46,20 @@ export default async function HowItWorks() {
         <li>Domestic values copy the VBF judo index, so the two sports can be compared.</li>
         <li>Partial events and dual matches give no points.</li>
       </ul></>,
+    leaderboards: <>
+      <p>The Leaderboards rank Indian boxers by their total <a href="#points">points</a>. Press + beside a boxer to see each competition on file, with the event&apos;s value, the share for the finish and the points it gave.</p>
+      <ul className="plain">
+        <li>The total covers every counted event since December 2022, at any age level. The age group and weight are from the boxer&apos;s latest event.</li>
+        <li>Events that gave no points are listed too, with the reason.</li>
+        <li>Ranks are counted within the filters chosen. Boxers level on points share a rank.</li>
+        <li>Boxers with no bout in the last 24 months on file are hidden unless you ask for any time.</li>
+      </ul>
+      <p>Points reward long careers and selection for big events. <a href="#score">Talent ID</a> compares boxers with others of their own age group, and also counts who they beat.</p></>,
+    weights: <ul className="plain">
+      <li>A class is named by its upper limit, so it goes in the range that holds that limit: 57kg and 60kg are both in 55–60kg, and 55kg is in Under 55kg.</li>
+      <li>An open class such as 80+kg has no upper limit, so it appears in every range above its start.</li>
+      <li>For under-17 and under-15 boxers, the range below 55kg is split into four, because most of their classes are there.</li>
+      <li>The weight is the class of the boxer&apos;s latest event.</li></ul>,
     rating: <>
       <p>The rating shows <strong>how strong a boxer is, judged by who they beat</strong>. Every counted bout moves both boxers&apos; ratings, in date order. It is an Elo rating, the method used in chess.</p>
       <p className="formula">New rating = old rating + step × (result − expected result)</p>
@@ -62,7 +74,7 @@ export default async function HowItWorks() {
       <p><strong>12 months</strong> is the rating now minus the rating a year before the latest bout on file. &quot;New&quot; means the boxer had no rating then. A dash means no bouts since.</p>
       <p>Tested on 7,890 bouts since January 2025, the higher-rated boxer won 68% of the time.</p></>,
     score: <>
-      <p>The score puts the two measures above together, so a boxer needs <strong>both good wins and good finishes</strong> to rank high.</p>
+      <p>The score puts <a href="#rating">rating</a> and <a href="#points">points</a> together, so a boxer needs <strong>both good wins and good finishes</strong> to rank high.</p>
       <p className="formula">Score = (standing on rating + standing on points) ÷ 2</p>
       <ul className="plain">
         <li>A standing of 90 means the boxer is level with or ahead of 90% of the group.</li>
@@ -138,7 +150,7 @@ export default async function HowItWorks() {
 
   return (
     <Shell>
-      <div className="head"><h1>How it works</h1><p className="lede">How every chart, score and total on this site is made. Each <span className="info" aria-hidden><span>i</span></span> button opens its own section here.</p></div>
+      <div className="head"><h1>How we measure</h1><p className="lede">How every chart, score and total on this site is made. Each <span className="info" aria-hidden><span>i</span></span> button opens its own section here.</p></div>
       <nav className="contents" aria-label="Sections">{GROUPS.map(([name, topics]) => <div key={name}><h2>{name}</h2><ul>{topics.map((t) => <li key={t}><a href={`#${t}`}>{TOPICS[t]}</a></li>)}</ul></div>)}</nav>
       {GROUPS.flatMap(([, topics]) => topics).map((t) => <section className="topic panel" id={t} key={t}><h2>{TOPICS[t]}</h2>{text[t]}</section>)}
     </Shell>

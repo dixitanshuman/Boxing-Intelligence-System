@@ -15,6 +15,8 @@ const csp = [
 const config: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: import.meta.dirname },
+  // The page was called Scouting until December 2026.
+  async redirects() { return [{ source: "/scouting", destination: "/talent", permanent: false }]; },
   async headers() {
     return [{
       source: "/(.*)",

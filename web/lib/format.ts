@@ -46,6 +46,9 @@ export function day(value: string | null): string {
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : "";
 }
 export const pct = (part: number, whole: number) => (whole ? `${Math.round((100 * part) / whole)}%` : "–");
+/** Finishes as the results tables number them. */
+export const PLACES: Record<number, string> = { 1: "Gold", 2: "Silver", 3: "Bronze", 5: "Lost quarter-final", 9: "Lost round of 16", 17: "Lost round of 32", 33: "Lost round of 64" };
+export const points = (n: number) => n.toLocaleString("en-US");
 export const num = (n: number) => n.toLocaleString("en-IN");
 export const eventName = (name: string) => name.replace(/^India: /, "");
 
